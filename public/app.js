@@ -19,8 +19,9 @@ function showMessage(text, kind) {
   messageEl.textContent = text;
   messageEl.className = kind || '';
   messageEl.hidden = !text;
-  if (text && kind === 'ok') {
-    messageTimer = setTimeout(() => { messageEl.hidden = true; }, 5000);
+  // L'avviso è sospeso sopra lo schermo: sparisce da solo per non coprire il pulsante Esci.
+  if (text) {
+    messageTimer = setTimeout(() => { messageEl.hidden = true; }, kind === 'error' ? 8000 : 3000);
   }
 }
 
@@ -134,6 +135,8 @@ const DONE = {
   mute: 'Audio on/off.',
   copy: 'Ctrl+C inviato.',
   paste: 'Ctrl+V inviato.',
+  undo: 'Ctrl+Z inviato.',
+  redo: 'Ctrl+Y inviato.',
   'alt-f4': 'Alt+F4 inviato.',
   lock: 'PC bloccato.',
   shutdown: 'Spegnimento in corso.',

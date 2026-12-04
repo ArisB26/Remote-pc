@@ -104,13 +104,24 @@ input:focus-visible, .btn:focus-visible {
 #main-view { margin-top: auto; padding-top: 16px; }
 .buttons { display: flex; flex-direction: column; gap: 14px; }
 
+/* Avviso sospeso sopra i pulsanti: non sposta nulla e non intercetta i tocchi,
+   così non si rischia di premere il pulsante sbagliato. */
 #message {
-  margin: 16px 0 0;
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 32px));
+  z-index: 50;
+  margin: 0;
   padding: 12px 14px;
   border-radius: 12px;
   background: var(--card);
   border: 2px solid var(--border);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
   font-weight: 600;
+  text-align: center;
+  pointer-events: none;
 }
 #message.ok { border-color: #2e9d57; }
 #message.error { border-color: var(--danger); }
@@ -118,7 +129,6 @@ input:focus-visible, .btn:focus-visible {
 /* Schermi bassi: messaggio e pulsanti devono stare insieme senza scorrere, altrimenti i pulsanti si spostano */
 @media (max-height: 500px) {
   h1 { margin: 0 0 8px; }
-  #message { margin-top: 0; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   main { max-width: 640px; }
@@ -166,6 +176,7 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
 .keys .btn { min-height: 60px; font-size: 1.3rem; }
 .keys .btn.wide { grid-column: 1 / -1; }
+.keys.duo { grid-template-columns: 1fr 1fr; }
 
 /* Tastiera a schermo intero */
 #kbd-open { margin-bottom: 14px; min-height: 60px; }
