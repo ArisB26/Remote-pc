@@ -213,7 +213,9 @@ async function handle(req, res, auth) {
     } catch (error) {
       if (/non valid/.test(error.message)) throw new HttpError(404, 'Monitor non trovato');
       console.error(error.message);
-      throw new HttpError(503, 'Schermo non disponibile: il PC potrebbe essere bloccato');
+      // Problemi di preparazione (compilatore, antivirus): il motivo aiuta a risolvere.
+      const reason = /Compila|csc|ENOENT|EACCES|EPERM/.test(error.message) ? error.message.slice(0, 200) : 'il PC potrebbe essere bloccato';
+      throw new HttpError(503, `Schermo non disponibile: ${reason}`);
     }
     res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
     return res.end(image);
