@@ -26,7 +26,7 @@
       <p class="hint">Inserisci il PIN. Se non lo ricordi, usa il codice di recupero che trovi sul PC in data\codice-recupero.txt.</p>
       <form id="pair-form" autocomplete="off">
         <label for="pin">PIN</label>
-        <input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="one-time-code" required>
+        <input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{1,8}" maxlength="8" autocomplete="one-time-code" required>
         <button type="submit" class="btn primary" id="pair-btn">Abbina</button>
       </form>
     </section>
@@ -58,6 +58,20 @@
         <button class="btn" data-command="lock">Blocca PC</button>
         <button class="btn danger" data-command="shutdown">Spegni PC</button>
       </div>
+      <button class="btn" id="pin-open" type="button">Cambia PIN</button>
+    </section>
+    <section id="pin-view" class="mode-view" hidden>
+      <button class="btn" data-back type="button">← Torna ai comandi</button>
+      <form id="pin-form" autocomplete="off">
+        <label for="pin-current">PIN attuale</label>
+        <input id="pin-current" type="password" inputmode="numeric" pattern="[0-9]{1,8}" maxlength="8" required>
+        <label for="pin-next">Nuovo PIN (da 1 a 8 cifre; con 6 o più è molto più sicuro)</label>
+        <input id="pin-next" type="password" inputmode="numeric" pattern="[0-9]{1,8}" maxlength="8" required>
+        <label for="pin-repeat">Ripeti il nuovo PIN</label>
+        <input id="pin-repeat" type="password" inputmode="numeric" pattern="[0-9]{1,8}" maxlength="8" required>
+        <button type="submit" class="btn primary">Cambia PIN</button>
+      </form>
+      <p class="hint">Dopo il cambio tutti i telefoni abbinati dovranno inserire il nuovo PIN.</p>
     </section>
     <section id="mouse-view" class="mode-view" hidden>
       <button class="btn" data-back type="button">← Torna ai comandi</button>

@@ -29,7 +29,7 @@ function Find-Node {
   $command = Get-Command node -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
   if (-not $command) { throw 'Node.js non trovato: installalo da https://nodejs.org e riprova.' }
   $version = & $command.Source -p process.versions.node
-  if ([version]$version -lt [version]'24.2.0') { throw "Serve Node.js 24.2 o successivo, qui c'è la $version." }
+  if ([version]$version -lt [version]'22.0.0') { throw "Serve Node.js 22 o successivo, qui c'è la $version." }
   & $command.Source -p process.execPath
 }
 
@@ -148,7 +148,8 @@ try {
   Write-Host 'Remote PC è attivo. Dal telefono, sulla stessa rete Wi-Fi, apri:'
   Show-Addresses
   Write-Host "  PIN: $($config.pin)" -ForegroundColor Green
-  if ($config.pin -eq '0000') { Write-Host '  ATTENZIONE: PIN predefinito 0000. Cambialo subito (vedi README).' -ForegroundColor Yellow }
+  if ($config.pin -eq '0000') { Write-Host "  ATTENZIONE: PIN predefinito 0000. Cambialo subito dall'app (Cambia PIN)." -ForegroundColor Yellow }
+  elseif ($config.pin.Length -lt 6) { Write-Host '  Consiglio: un PIN di almeno 6 cifre è molto più difficile da indovinare.' -ForegroundColor Yellow }
   Write-Host '  Al primo accesso il browser avvisa che il certificato non è attendibile: è normale (vedi README).'
   Write-Host ''
   Show-BlockingRules

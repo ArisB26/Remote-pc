@@ -29,6 +29,7 @@ function showPairing() {
   $('mouse-view').hidden = true;
   $('num-view').hidden = true;
   $('kbd-view').hidden = true;
+  $('pin-view').hidden = true;
   $('logout').hidden = true;
   pairView.hidden = false;
   titleEl.textContent = 'PC Remote';
@@ -41,6 +42,7 @@ function showMain(name) {
   $('kbd-view').hidden = true;
   $('mouse-view').hidden = true;
   $('num-view').hidden = true;
+  $('pin-view').hidden = true;
   $('logout').hidden = false;
   titleEl.textContent = name || 'PC Remote';
 }
@@ -73,7 +75,8 @@ async function checkStatus() {
     if (status === 401) return resetToPairing();
     if (status === 200) {
       showMain(data.name);
-      showMessage('');
+      // Su Linux con Wayland tasti, tastiera e mouse non funzionano: lo si dice subito.
+      showMessage(data.wayland ? 'Il PC usa Wayland: tasti, tastiera e mouse non funzionano. Scegli una sessione X11 all\'accesso (vedi README). Blocca, Spegni e Volume funzionano.' : '', data.wayland ? 'error' : '');
       return;
     }
     showMain();
@@ -87,8 +90,8 @@ async function checkStatus() {
 $('pair-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const pin = $('pin').value.trim();
-  if (!/^\d{4,8}$/.test(pin)) {
-    showMessage('Il PIN ha da 4 a 8 cifre.', 'error');
+  if (!/^\d{1,8}$/.test(pin)) {
+    showMessage('Il PIN ha da 1 a 8 cifre.', 'error');
     return;
   }
   const btn = $('pair-btn');
@@ -107,7 +110,7 @@ $('pair-form').addEventListener('submit', async (e) => {
       $('pin').value = '';
       showMessage('PIN errato. Riprova.', 'error');
     } else if (status === 429) {
-      showMessage('Troppi tentativi sbagliati. Riprova tra 15 minuti.', 'error');
+      showMessage(data.error || 'Troppi tentativi sbagliati. Riprova più tardi.', 'error');
     } else {
       showMessage(data.error || 'Abbinamento non riuscito.', 'error');
     }
@@ -189,7 +192,13 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeConfi
 
 // Appena si esce dall'app (Home, cambio app, schermo spento o chiusura)
 // dimentica la sessione: al ritorno viene richiesto di nuovo il PIN
+// Prima di dimenticare il token lo si cancella anche dal PC, così una copia non serve più a nulla.
+// keepalive: la richiesta parte anche se la pagina si sta chiudendo (sendBeacon non può mandare il token).
 function lockApp() {
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (token) {
+    fetch('/api/logout', { method: 'POST', keepalive: true, headers: { Authorization: 'Bearer ' + token } }).catch(() => {});
+  }
   localStorage.removeItem(TOKEN_KEY);
   closeConfirm();
   $('pin').value = '';
@@ -269,6 +278,39 @@ function openMode(id) {
 document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => showMain(titleEl.textContent)));
 $('mouse-open').addEventListener('click', () => openMode('mouse-view'));
 $('num-open').addEventListener('click', () => openMode('num-view'));
+$('pin-open').addEventListener('click', () => {
+  openMode('pin-view');
+  $('pin-current').focus();
+});
+
+// --- Cambia PIN: dopo il cambio tutti i telefoni devono inserire il nuovo PIN ---
+$('pin-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const current = $('pin-current').value.trim();
+  const next = $('pin-next').value.trim();
+  if (!/^\d{1,8}$/.test(next)) {
+    showMessage('Il nuovo PIN deve avere da 1 a 8 cifre.', 'error');
+    return;
+  }
+  if (next !== $('pin-repeat').value.trim()) {
+    showMessage('I due nuovi PIN non coincidono.', 'error');
+    return;
+  }
+  try {
+    const { status, data } = await api('/api/pin', { method: 'POST', body: JSON.stringify({ current, next }) });
+    if (status === 200) {
+      $('pin-form').reset();
+      resetToPairing('PIN cambiato. Inserisci il nuovo PIN.');
+      showMessage('PIN cambiato. Inserisci il nuovo PIN.', 'ok');
+    } else if (status === 401) {
+      resetToPairing();
+    } else {
+      showMessage(data.error || 'PIN non cambiato.', 'error');
+    }
+  } catch {
+    showMessage(NO_REPLY, 'error');
+  }
+});
 
 async function post(path, body) {
   try {

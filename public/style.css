@@ -216,3 +216,6 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .numpad .btn { min-height: 68px; font-size: 1.6rem; }
 .numpad .wide2 { grid-column: span 2; }
+
+#pin-open { width: 100%; margin-top: 12px; }
+#pin-form .btn { width: 100%; }

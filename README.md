@@ -6,13 +6,15 @@ Funziona su **Windows**, **macOS** e **Linux**. La connessione è in **HTTPS**.
 
 Ogni installazione funziona **solo sul computer dove viene installata**: il telefono si collega all'indirizzo di quel computer nella rete locale. Nessun server esterno, nessun account.
 
-> ## ⚠️ PIN predefinito: `0000`
+> ## 🔑 Il PIN
 >
-> Alla prima installazione il PIN è **`0000`**. Chiunque sia sulla tua stessa rete Wi‑Fi e conosca questo progetto può provarlo, quindi **cambialo subito** (vedi [Cambiare il PIN](#cambiare-il-pin)).
+> Alla prima installazione viene creato un **PIN casuale di 6 cifre**, mostrato alla fine dello script di installazione. Puoi cambiarlo dall'app (vedi [Cambiare il PIN](#cambiare-il-pin)).
+>
+> Le installazioni fatte prima di questa versione mantengono il loro PIN. Se è ancora **`0000`**, cambialo subito: chiunque sia sulla tua rete e conosca questo progetto può provarlo.
 
 ## Requisiti
 
-- [Node.js](https://nodejs.org) 24.2 o successivo
+- [Node.js](https://nodejs.org) 22 o successivo (scarica la versione «LTS» dal sito)
 - Telefono e computer sulla stessa rete (Wi‑Fi o cavo sullo stesso router)
 - **Linux**: sessione X11 e `xdotool` (vedi sotto)
 
@@ -68,25 +70,34 @@ Remote PC parte da solo a ogni accesso (LaunchAgent). Su Mac **Chiudi finestra**
 
 Remote PC parte da solo a ogni accesso (servizio utente systemd).
 
-- **Wayland**: `xdotool` non funziona su Wayland. Alla schermata di accesso scegli una sessione X11 (es. «Ubuntu su Xorg»). Blocca, Spegni e Volume funzionano comunque.
+- **Wayland**: `xdotool` non funziona su Wayland. Alla schermata di accesso scegli una sessione X11 (es. «Ubuntu su Xorg»). Blocca, Spegni e Volume funzionano comunque. Se il computer usa Wayland, l'app lo dice appena ti colleghi.
 - **Firewall**: se usi `ufw`, apri la porta alla rete di casa: `sudo ufw allow from 192.168.0.0/16 to any port 8790 proto tcp`.
 
 ## Cambiare il PIN
 
+**Dall'app** (consigliato): in fondo ai comandi tocca **Cambia PIN**, inserisci il PIN attuale e due volte quello nuovo. Il PIN ha **da 1 a 8 cifre**; con 6 o più è molto più difficile da indovinare. Dopo il cambio **tutti i telefoni** devono inserire il nuovo PIN. Non serve riavviare nulla.
+
+**Dal computer**, se non hai un telefono abbinato:
+
 1. Apri il file `data/config.json` nella cartella principale del progetto con un editor di testo (Blocco note, TextEdit, gedit…).
-2. Cambia il valore di `"pin"`. Deve avere **da 4 a 8 cifre** e stare **tra virgolette**:
+2. Cambia il valore di `"pin"`. Deve avere **da 1 a 8 cifre** e stare **tra virgolette**:
 
    ```json
-   "pin": "4821",
+   "pin": "482193",
    ```
 
-   Non toccare `tokenHashes`.
+   Non toccare `tokens`.
 
-3. Salva e **riavvia Remote PC** rieseguendo lo script di installazione del tuo sistema (il PIN viene letto solo all'avvio):
-   - Windows: `powershell -ExecutionPolicy Bypass -File .\install.ps1` (cartella `windows`)
-   - macOS: `bash install.sh` (cartella `mac`)
-   - Linux: `bash install.sh` (cartella `linux`)
+3. Salva e [riavvia Remote PC](#riavviare-remote-pc): il PIN modificato nel file viene letto solo all'avvio.
 4. Sul telefono chiudi del tutto l'app e riaprila, poi inserisci il nuovo PIN.
+
+## Riavviare Remote PC
+
+- **Windows**: nella cartella `windows`, `powershell -ExecutionPolicy Bypass -File .\install.ps1`
+- **macOS**: `launchctl kickstart -k gui/$(id -u)/com.remotepc.server`
+- **Linux**: `systemctl --user restart remote-pc`
+
+In alternativa, su tutti i sistemi puoi rilanciare lo script di installazione.
 
 ## Nome in alto nell'app
 
@@ -108,18 +119,20 @@ Nel file `data/codice-recupero.txt`, visibile solo sul computer, trovi:
 4. **Aggiungi alla schermata Home** per usarlo come un'app: iPhone (Safari) Condividi → Aggiungi alla schermata Home; Android (Chrome) menu ⋮ → Aggiungi a schermata Home.
 
 Per togliere l'avviso del tutto (facoltativo, consigliato su iPhone se l'app dalla Home non si apre), installa il certificato del tuo computer sul telefono: apri `https://IP-DEL-COMPUTER:8790/certificato.crt`, poi
-- **iPhone**: Impostazioni → Profilo scaricato → Installa; poi Impostazioni → Generali → Info → Impostazioni certificati attendibili → attiva «Remote PC»;
+- **iPhone**: Impostazioni → Profilo scaricato → Installa; poi Impostazioni → Generali → Info → Impostazioni certificati attendibili → attiva «Remote PC (rete locale)»;
 - **Android**: Impostazioni → Sicurezza → Crittografia e credenziali → Installa un certificato → Certificato CA.
 
-Il certificato viene rifatto se cambia l'indirizzo del computer: in quel caso va reinstallato.
+Si installa **una volta sola**: resta valido anche quando cambia l'indirizzo del computer. Vale **solo** per gli indirizzi della rete locale (192.168.x, 10.x, 172.16–31.x) e `localhost`: anche se qualcuno rubasse i file di Remote PC, non potrebbe usarlo per far credere al telefono di essere un altro sito (banca, email…).
 
-Quando esci dall'app (Home, cambio app, schermo spento) o premi **Esci** in alto, il PIN viene richiesto di nuovo. In alto nei comandi ci sono tre schermate, che si aprono senza dover rimettere il PIN:
+> **Avevi installato il certificato con una versione precedente?** Quel vecchio certificato era valido per qualsiasi sito, quindi va tolto: su iPhone Impostazioni → Generali → VPN e gestione dispositivi → profilo «Remote PC» → Rimuovi; su Android Impostazioni → Sicurezza → Crittografia e credenziali → Credenziali attendibili → Utente → «Remote PC» → Rimuovi. Poi installa quello nuovo come spiegato sopra.
+
+Quando esci dall'app (Home, cambio app, schermo spento) o premi **Esci** in alto, il PIN viene richiesto di nuovo e l'accesso viene cancellato anche dal computer. In alto nei comandi ci sono tre schermate, che si aprono senza dover rimettere il PIN:
 
 - **Tastiera**: un campo a schermo intero; ogni lettera arriva subito sulla finestra attiva. **← Esci dalla tastiera** riporta ai comandi.
 - **Mouse**: trascina il dito nel riquadro per spostare il cursore; sopra ci sono **Click sinistro** e **Click destro**; con due dita scorri le pagine.
 - **Numeri**: tastierino 1–9 e 0, virgola, punto, ⌫ e Invio.
 
-Dopo 5 PIN sbagliati l'accesso si blocca per 15 minuti (riavviare Remote PC azzera il blocco).
+Dopo 5 PIN sbagliati **quel telefono** (quell'indirizzo) viene bloccato per 15 minuti; ogni altra serie di 5 errori raddoppia l'attesa (30 minuti, 1 ora…, al massimo 24 ore). Gli altri telefoni non vengono bloccati, così nessuno può chiuderti fuori sbagliando il PIN apposta. Con più di 50 errori in un'ora da tutta la rete, l'abbinamento si ferma per tutti fino allo scadere dell'ora. Il blocco resta anche se riavvii Remote PC. Il [codice di recupero](#codice-di-recupero-e-indirizzo) funziona anche durante il blocco del tuo telefono.
 
 ## Il telefono non raggiunge il computer
 
@@ -134,10 +147,34 @@ Dopo 5 PIN sbagliati l'accesso si blocca per 15 minuti (riavviare Remote PC azze
 ## Sicurezza
 
 - Risponde solo a indirizzi della rete locale; le richieste da internet vengono rifiutate.
-- Connessione HTTPS con certificato creato sul tuo computer (`data/cert.pem`, chiave in `data/key.pem`).
+- Connessione HTTPS: la CA creata sul tuo computer (`data/ca.pem`, chiave in `data/ca-key.pem`) firma il certificato del server (`data/cert.pem`, chiave in `data/key.pem`), rifatto da solo quando cambia l'IP.
 - Non aprire la porta 8790 sul router. Per usarlo fuori casa usa una VPN tra i tuoi dispositivi (es. Tailscale).
-- Hai perso un telefono abbinato? Cambia il PIN e svuota `tokenHashes` in `data/config.json` (`"tokenHashes": []`), poi riavvia: tutti i telefoni dovranno inserire di nuovo il PIN.
-- La cartella `data/` contiene PIN, abbinamenti e chiave HTTPS: non condividerla e non caricarla su GitHub (è già in `.gitignore`).
+- Ogni accesso dal telefono scade dopo **12 ore senza uso** (e comunque dopo 30 giorni); al massimo 20 telefoni restano abbinati insieme.
+- Hai perso un telefono abbinato? Cambia il PIN dall'app: tutti gli accessi vengono cancellati e ogni telefono dovrà inserire il nuovo PIN. Dal computer: svuota `tokens` in `data/config.json` (`"tokens": []`) e [riavvia Remote PC](#riavviare-remote-pc).
+- La cartella `data/` contiene PIN, abbinamenti e chiavi HTTPS: non condividerla e non caricarla su GitHub (è già in `.gitignore`). Su Mac e Linux i file con i segreti sono leggibili solo dal tuo utente. Il PIN non viene scritto nei log.
+
+### Portatile: accettare solo la rete di casa
+
+Al bar, in università o in albergo anche il Wi‑Fi è una «rete locale»: chi è collegato lì potrebbe raggiungere il computer e provare il PIN. Per evitarlo, la prima volta lo script di installazione chiede se accettare il telefono **solo dalla rete attuale** (es. `192.168.1.0/24`); la scelta finisce in `data/config.json`:
+
+```json
+"allowedSubnets": ["192.168.1.0/24"]
+```
+
+Con `[]` vengono accettate tutte le reti locali, come nelle versioni precedenti. Se cambi router o rete di casa e il telefono riceve «Accesso consentito solo dalla rete di casa», aggiorna questo valore e [riavvia Remote PC](#riavviare-remote-pc). Sul computer stesso (`https://localhost:8790`) funziona sempre.
+
+### Contenuto di `data/config.json`
+
+```json
+{
+  "pin": "482193",
+  "name": "PC di Mario",
+  "allowedSubnets": ["192.168.1.0/24"],
+  "tokens": [{ "hash": "…", "createdAt": 1764850000000, "lastUsed": 1764853600000 }]
+}
+```
+
+Le installazioni precedenti, con `tokenHashes`, vengono convertite da sole al primo avvio. Gli errori di PIN sono salvati in `data/tentativi.json`.
 
 ## Disinstallazione
 

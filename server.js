@@ -3,8 +3,9 @@ import http from 'node:http';
 import https from 'node:https';
 import net from 'node:net';
 const { BlockList, isIPv4 } = net;
-import { join } from 'node:path';
-import { createAuth } from './lib/auth.js';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { createAuth, DEFAULT_PIN } from './lib/auth.js';
 import { hasCommand, PLATFORM, runCommand, typeText } from './lib/commands.js';
 import { loadCertificate } from './lib/cert.js';
 import { mouseAction } from './lib/mouse.js';
@@ -41,6 +42,46 @@ export function isPrivateAddress(address = '') {
   return isIPv4(ipv4) && privateNetworks.check(ipv4);
 }
 
+// Reti scelte in config.json (allowedSubnets, es. ["192.168.1.0/24"]). Vuoto = tutte le reti private.
+// Il PC stesso (127.x) è sempre accettato. Le voci non valide vengono ignorate.
+let subnetCache = { key: null, list: null };
+function subnetList(subnets) {
+  const key = JSON.stringify(subnets);
+  if (subnetCache.key === key) return subnetCache.list;
+  const list = new BlockList();
+  let valid = 0;
+  for (const entry of subnets) {
+    const [ip, prefix] = String(entry).split('/');
+    if (isIPv4(ip) && /^\d{1,2}$/.test(prefix) && Number(prefix) <= 32) {
+      list.addSubnet(ip, Number(prefix));
+      valid += 1;
+    } else {
+      console.warn(`allowedSubnets: «${entry}» non è una rete valida (es. 192.168.1.0/24), ignorata.`);
+    }
+  }
+  subnetCache = { key, list: valid ? list : null };
+  return subnetCache.list;
+}
+
+export function isAllowedAddress(address = '', subnets = []) {
+  if (!isPrivateAddress(address)) return false;
+  const ipv4 = address.replace(/^::ffff:/i, '');
+  if (ipv4.startsWith('127.')) return true;
+  const list = subnetList(subnets);
+  return !list || list.check(ipv4);
+}
+
+// Accetta solo richieste indirizzate a localhost o a un IP locale: difende dal DNS rebinding,
+// cioè da un sito esterno che si fa risolvere nell'IP del PC.
+export function isLocalHost(host = '') {
+  const name = host.replace(/:\d+$/, '').toLowerCase();
+  return name === 'localhost' || isPrivateAddress(name);
+}
+
+function clientIP(req) {
+  return (req.socket.remoteAddress || '').replace(/^::ffff:/i, '');
+}
+
 function sendJson(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(body));
@@ -53,6 +94,8 @@ async function sendStatic(res, [name, contentType]) {
     'Cache-Control': 'no-cache',
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
+    'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'",
+    'Referrer-Policy': 'no-referrer',
   });
   res.end(content);
 }
@@ -61,33 +104,51 @@ function readBody(req) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
+    let tooLarge = false;
     req.on('data', (chunk) => {
+      if (tooLarge) return;
       size += chunk.length;
-      // Oltre il limite i dati vengono scartati, così il client riceve comunque la risposta.
-      if (size > MAX_BODY_BYTES) reject(new HttpError(413, 'Richiesta troppo grande'));
-      else chunks.push(chunk);
+      // Oltre il limite si risponde subito e il resto dei dati viene scartato senza conservarlo.
+      if (size > MAX_BODY_BYTES) {
+        tooLarge = true;
+        chunks.length = 0;
+        reject(new HttpError(413, 'Richiesta troppo grande'));
+      } else chunks.push(chunk);
     });
     req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
     req.on('error', reject);
   });
 }
 
-async function readPin(req) {
-  const body = await readBody(req);
-  let pin;
+async function readJson(req) {
   try {
-    pin = JSON.parse(body)?.pin;
-  } catch {
-    // Gestito sotto, come un PIN mancante.
+    return JSON.parse(await readBody(req));
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    return null;
   }
+}
+
+async function readPin(req) {
+  const pin = (await readJson(req))?.pin;
   if (typeof pin !== 'string') throw new HttpError(400, 'Richiesta non valida');
   return pin;
 }
 
+function blockedError(ms) {
+  const minutes = Math.ceil(ms / 60_000);
+  const wait = minutes >= 120 ? `${Math.ceil(minutes / 60)} ore` : minutes === 1 ? '1 minuto' : `${minutes} minuti`;
+  return new HttpError(429, `Troppi tentativi sbagliati: riprova tra ${wait}`);
+}
+
+// Sessione Linux Wayland: tasti, tastiera e mouse non funzionano (xdotool richiede X11).
+const WAYLAND = PLATFORM === 'linux' && process.env.XDG_SESSION_TYPE === 'wayland';
+
 async function handle(req, res, auth) {
-  if (!isPrivateAddress(req.socket.remoteAddress)) {
+  if (!isAllowedAddress(req.socket.remoteAddress, auth.allowedSubnets)) {
     throw new HttpError(403, 'Accesso consentito solo dalla rete di casa');
   }
+  if (!isLocalHost(req.headers.host)) throw new HttpError(403, 'Indirizzo non valido');
 
   const path = req.url.split('?')[0];
 
@@ -96,19 +157,22 @@ async function handle(req, res, auth) {
   }
 
   // Certificato pubblico, da installare sul telefono per togliere l'avviso del browser (facoltativo).
+  // Solo la CA (stabile): si installa una volta e resta valida anche quando cambia l'IP del PC.
   if (req.method === 'GET' && path === '/certificato.crt' && certificate) {
     res.writeHead(200, {
       'Content-Type': 'application/x-x509-ca-cert',
       'Content-Disposition': 'attachment; filename="RemotePC.crt"',
     });
-    return res.end(certificate.cert);
+    return res.end(certificate.ca);
   }
 
   if (req.method === 'POST' && path === '/api/pair') {
     const pin = await readPin(req);
-    if (auth.isBlocked()) throw new HttpError(429, 'Troppi tentativi: riprova tra 15 minuti');
-    const token = auth.pair(pin);
-    if (!token) throw new HttpError(401, 'PIN errato');
+    const ip = clientIP(req);
+    const wasBlocked = auth.blockedFor(ip) > 0;
+    const token = auth.pair(pin, ip);
+    // Il tentativo che fa scattare il blocco risponde ancora «PIN errato»; i successivi 429.
+    if (!token) throw wasBlocked ? blockedError(auth.blockedFor(ip)) : new HttpError(401, 'PIN errato');
     return sendJson(res, 200, { token });
   }
 
@@ -116,16 +180,37 @@ async function handle(req, res, auth) {
   const isCommand = req.method === 'POST' && path.startsWith(COMMANDS_PATH);
   const isType = req.method === 'POST' && path === '/api/type';
   const isMouse = req.method === 'POST' && path === '/api/mouse';
-  if (!isStatus && !isCommand && !isType && !isMouse) throw new HttpError(404, 'Pagina non trovata');
+  const isLogout = req.method === 'POST' && path === '/api/logout';
+  const isPin = req.method === 'POST' && path === '/api/pin';
+  if (!isStatus && !isCommand && !isType && !isMouse && !isLogout && !isPin) {
+    throw new HttpError(404, 'Pagina non trovata');
+  }
 
   if (!auth.isAuthorized(req.headers.authorization)) {
     throw new HttpError(401, 'Telefono non abbinato');
   }
-  if (isStatus) return sendJson(res, 200, { name: auth.name });
+  if (isStatus) return sendJson(res, 200, { name: auth.name, wayland: WAYLAND });
+
+  if (isLogout) {
+    auth.logout(req.headers.authorization);
+    return sendJson(res, 200, { ok: true });
+  }
+
+  if (isPin) {
+    const data = await readJson(req);
+    if (typeof data?.current !== 'string' || typeof data?.next !== 'string') {
+      throw new HttpError(400, 'Richiesta non valida');
+    }
+    const ip = clientIP(req);
+    const result = auth.changePin(data.current, data.next, ip);
+    if (result === 'invalid') throw new HttpError(400, 'Il nuovo PIN deve avere da 1 a 8 cifre');
+    if (result === 'blocked') throw blockedError(auth.blockedFor(ip));
+    if (result === 'wrong') throw new HttpError(403, 'PIN attuale errato');
+    return sendJson(res, 200, { ok: true });
+  }
 
   if (isMouse) {
-    let data;
-    try { data = JSON.parse(await readBody(req)); } catch { /* gestito sotto */ }
+    const data = await readJson(req);
     try {
       await mouseAction(data);
     } catch (error) {
@@ -137,8 +222,7 @@ async function handle(req, res, auth) {
   }
 
   if (isType) {
-    let data;
-    try { data = JSON.parse(await readBody(req)); } catch { /* gestito sotto */ }
+    const data = await readJson(req);
     const text = data?.text ?? '';
     const backspaces = data?.backspaces ?? 0;
     try {
@@ -186,7 +270,7 @@ export function createSecureServer(auth, tls) {
   certificate = tls;
   const secure = https.createServer({ cert: tls.cert, key: tls.key }, handler(auth));
   const redirect = http.createServer((req, res) => {
-    if (!isPrivateAddress(req.socket.remoteAddress)) {
+    if (!isAllowedAddress(req.socket.remoteAddress, auth.allowedSubnets) || !isLocalHost(req.headers.host)) {
       res.writeHead(403);
       return res.end();
     }
@@ -211,7 +295,9 @@ export function createSecureServer(auth, tls) {
   return server;
 }
 
-if (import.meta.main) {
+// Avviato direttamente (node server.js), non importato dai test.
+// Non si usa import.meta.main per funzionare anche con Node 22.
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
   const dataDir = process.env.PC_REMOTE_DATA || join(import.meta.dirname, 'data');
   const auth = createAuth(dataDir);
   const server = createSecureServer(auth, loadCertificate(dataDir, localIPs()));
@@ -225,10 +311,13 @@ if (import.meta.main) {
     process.exit(1);
   });
   server.listen(PORT, '0.0.0.0', () => {
-    console.log(`Remote PC in ascolto (HTTPS) sulla porta ${PORT}. PIN: ${auth.pin}`);
+    // Il PIN non viene stampato: questo testo finisce nei log (data/server.log, journal).
+    console.log(`Remote PC in ascolto (HTTPS) sulla porta ${PORT}.`);
     for (const ip of localIPs()) console.log(`  Indirizzo: https://${ip}:${PORT}`);
-    if (auth.pin === '0000') console.warn('ATTENZIONE: stai usando il PIN predefinito 0000. Cambialo in data/config.json (vedi README).');
-    if (PLATFORM === 'linux' && process.env.XDG_SESSION_TYPE === 'wayland') {
+    if (auth.pin === DEFAULT_PIN) console.warn('ATTENZIONE: stai usando il PIN predefinito 0000. Cambialo dall\'app (Cambia PIN) o vedi README.');
+    else if (auth.pin.length < 6) console.warn('ATTENZIONE: il PIN ha meno di 6 cifre ed è facile da indovinare. Ti consigliamo di allungarlo.');
+    if (auth.allowedSubnets.length) console.log(`  Reti accettate: ${auth.allowedSubnets.join(', ')}`);
+    if (WAYLAND) {
       console.warn('ATTENZIONE: sessione Wayland. I tasti e la tastiera funzionano solo in una sessione X11 (vedi README).');
     }
   });

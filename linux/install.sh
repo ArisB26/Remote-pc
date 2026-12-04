@@ -13,8 +13,8 @@ if [ -z "$NODE" ]; then
   exit 1
 fi
 NODE="$("$NODE" -p process.execPath)"
-if ! "$NODE" -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>24||(a===24&&b>=2)?0:1)'; then
-  echo "Serve Node.js 24.2 o successivo, qui c'è la $("$NODE" -v)." >&2
+if ! "$NODE" -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>=22?0:1)'; then
+  echo "Serve Node.js 22 o successivo, qui c'è la $("$NODE" -v)." >&2
   exit 1
 fi
 
@@ -71,7 +71,7 @@ for _ in $(seq 1 15); do
     echo
     PIN="$("$NODE" -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).pin)' "$ROOT/data/config.json")"
     echo "PIN: $PIN"
-    if [ "$PIN" = "0000" ]; then echo "ATTENZIONE: PIN predefinito 0000. Cambialo subito (vedi README)."; fi
+    if [ "$PIN" = "0000" ]; then echo "ATTENZIONE: PIN predefinito 0000. Cambialo subito dall'app (Cambia PIN)."; elif [ "${#PIN}" -lt 6 ]; then echo "Consiglio: un PIN di almeno 6 cifre è molto più difficile da indovinare."; fi
     echo
     echo "Al primo accesso il browser avvisa che il certificato non è attendibile: è normale (vedi README)."
     exit 0

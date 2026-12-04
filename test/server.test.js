@@ -58,13 +58,13 @@ test('abbinamento: il PIN giusto dà un token valido, salvato solo come hash', a
 
   const saved = readFileSync(join(dataDir, 'config.json'), 'utf8');
   const config = JSON.parse(saved);
-  assert.equal(config.pin, '0000');
-  assert.equal(config.tokenHashes.length, 1);
-  assert.match(config.tokenHashes[0], /^[0-9a-f]{64}$/);
+  assert.match(config.pin, /^\d{6}$/);
+  assert.equal(config.tokens.length, 1);
+  assert.match(config.tokens[0].hash, /^[0-9a-f]{64}$/);
   assert.ok(!saved.includes(body.token));
 
   const response = await request('GET', '/api/status', { token: body.token });
-  assert.deepEqual(response, { status: 200, body: { name: hostname() } });
+  assert.deepEqual(response, { status: 200, body: { name: hostname(), wayland: false } });
 });
 
 test('il token e il PIN restano validi dopo un riavvio', async () => {
@@ -162,7 +162,7 @@ test('solo indirizzi privati', () => {
 
 test('una configurazione danneggiata dà un errore chiaro e non viene sovrascritta', () => {
   const file = join(dataDir, 'config.json');
-  for (const content of ['', '{}', '{"pin":"1","tokenHashes":[]}']) {
+  for (const content of ['', '{}', '{"pin":"","tokenHashes":[]}', '{"pin":"123456789","tokens":[]}', '{"pin":"12a4","tokens":[]}']) {
     writeFileSync(file, content);
     assert.throws(() => createAuth(dataDir), /Configurazione non valida/);
     assert.equal(readFileSync(file, 'utf8'), content);
