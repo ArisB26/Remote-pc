@@ -133,6 +133,7 @@ const DONE = {
   'vol-down': 'Volume giù.',
   'vol-up': 'Volume su.',
   mute: 'Audio on/off.',
+  cut: 'Ctrl+X inviato.',
   copy: 'Ctrl+C inviato.',
   paste: 'Ctrl+V inviato.',
   undo: 'Ctrl+Z inviato.',

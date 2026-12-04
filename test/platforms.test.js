@@ -12,7 +12,7 @@ function dryRun(platform, code) {
 const run = (id) => `const m = await import(${JSON.stringify(new URL('../lib/commands.js', import.meta.url).href)}); await m.runCommand(${JSON.stringify(id)});`;
 const type = (text, bs) => `const m = await import(${JSON.stringify(new URL('../lib/commands.js', import.meta.url).href)}); await m.typeText(${JSON.stringify(text)}, ${bs});`;
 
-const ids = ['esc', 'enter', 'space', 'left', 'right', 'up', 'down', 'vol-down', 'vol-up', 'mute', 'copy', 'paste', 'undo', 'redo', 'alt-f4', 'lock', 'shutdown'];
+const ids = ['esc', 'enter', 'space', 'left', 'right', 'up', 'down', 'vol-down', 'vol-up', 'mute', 'cut', 'copy', 'paste', 'undo', 'redo', 'alt-f4', 'lock', 'shutdown'];
 
 for (const platform of ['win32', 'darwin', 'linux']) {
   test(`${platform}: tutti i comandi esistono`, () => {

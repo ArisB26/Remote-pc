@@ -176,7 +176,6 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
 .keys .btn { min-height: 60px; font-size: 1.3rem; }
 .keys .btn.wide { grid-column: 1 / -1; }
-.keys.duo { grid-template-columns: 1fr 1fr; }
 
 /* Tastiera a schermo intero */
 #kbd-open { margin-bottom: 14px; min-height: 60px; }
