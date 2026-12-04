@@ -1,6 +1,6 @@
 # Remote PC
 
-Controlla il tuo computer dal telefono, sulla rete di casa: tasti (Esc, Invio, frecce, volume, Copia/Incolla, Spazio), una tastiera a schermo intero per scrivere sul computer, chiudi la finestra attiva, blocca o spegni il computer.
+Controlla il tuo computer dal telefono, sulla rete di casa: tasti (Esc, Invio, frecce, volume, Copia/Incolla, Spazio), una tastiera a schermo intero per scrivere sul computer, un touchpad per muovere il mouse con click sinistro e destro, un tastierino numerico, chiudi la finestra attiva, blocca o spegni il computer.
 
 Funziona su **Windows**, **macOS** e **Linux**. La connessione è in **HTTPS**.
 
@@ -109,7 +109,11 @@ Per togliere l'avviso del tutto (facoltativo, consigliato su iPhone se l'app dal
 
 Il certificato viene rifatto se cambia l'indirizzo del computer: in quel caso va reinstallato.
 
-Quando esci dall'app (Home, cambio app, schermo spento) o premi **Esci** in alto, il PIN viene richiesto di nuovo. **Tastiera** apre un campo a schermo intero: ogni lettera arriva subito sulla finestra attiva; **← Esci dalla tastiera** riporta ai comandi.
+Quando esci dall'app (Home, cambio app, schermo spento) o premi **Esci** in alto, il PIN viene richiesto di nuovo. In alto nei comandi ci sono tre schermate, che si aprono senza dover rimettere il PIN:
+
+- **Tastiera**: un campo a schermo intero; ogni lettera arriva subito sulla finestra attiva. **← Esci dalla tastiera** riporta ai comandi.
+- **Mouse**: trascina il dito nel riquadro per spostare il cursore; sopra ci sono **Click sinistro** e **Click destro**; con due dita scorri le pagine.
+- **Numeri**: tastierino 1–9 e 0, virgola, punto, ⌫ e Invio.
 
 Dopo 5 PIN sbagliati l'accesso si blocca per 15 minuti (riavviare Remote PC azzera il blocco).
 

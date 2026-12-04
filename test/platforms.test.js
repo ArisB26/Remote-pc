@@ -38,3 +38,17 @@ test('macOS: il testo non entra nello script', () => {
   const out = dryRun('darwin', type('"; do shell script "x', 0));
   assert.doesNotMatch(out, /do shell script/);
 });
+
+const mouse = (body) => `const m = await import(${JSON.stringify(new URL('../lib/mouse.js', import.meta.url).href)}); await m.mouseAction(${JSON.stringify(body)});`;
+
+for (const platform of ['win32', 'darwin', 'linux']) {
+  test(`${platform}: mouse (movimento, click, rotellina) e valori non validi`, () => {
+    assert.match(dryRun(platform, mouse({ action: 'move', dx: 12.4, dy: -3 })), /mouse: M 12 -3/);
+    assert.match(dryRun(platform, mouse({ action: 'left' })), /mouse: L/);
+    assert.match(dryRun(platform, mouse({ action: 'right' })), /mouse: R/);
+    assert.match(dryRun(platform, mouse({ action: 'scroll', amount: -120 })), /mouse: W -120/);
+    for (const bad of [{ action: 'move', dx: '1;x', dy: 0 }, { action: 'move', dx: 99999, dy: 0 }, { action: 'boh' }]) {
+      assert.throws(() => dryRun(platform, mouse(bad)));
+    }
+  });
+}

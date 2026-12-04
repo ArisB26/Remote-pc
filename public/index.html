@@ -34,7 +34,11 @@
     <p id="message" role="status" aria-live="polite" hidden></p>
 
     <section id="main-view" hidden>
-      <button class="btn primary" id="kbd-open" type="button">Tastiera</button>
+      <div class="modes">
+        <button class="btn primary" id="kbd-open" type="button">Tastiera</button>
+        <button class="btn primary" id="mouse-open" type="button">Mouse</button>
+        <button class="btn primary" id="num-open" type="button">Numeri</button>
+      </div>
       <div class="keys">
         <button class="btn" data-command="esc">Esc</button>
         <button class="btn" data-command="up" aria-label="Freccia su">↑</button>
@@ -55,6 +59,27 @@
         <button class="btn danger" data-command="shutdown">Spegni PC</button>
       </div>
     </section>
+    <section id="mouse-view" class="mode-view" hidden>
+      <button class="btn" data-back type="button">← Torna ai comandi</button>
+      <div class="clicks">
+        <button class="btn" id="click-left" type="button">Click sinistro</button>
+        <button class="btn" id="click-right" type="button">Click destro</button>
+      </div>
+      <div id="touchpad">Muovi il dito qui per spostare il cursore<small>Due dita: scorri</small></div>
+    </section>
+
+    <section id="num-view" class="mode-view" hidden>
+      <button class="btn" data-back type="button">← Torna ai comandi</button>
+      <div class="numpad">
+        <button class="btn" data-num="1">1</button><button class="btn" data-num="2">2</button><button class="btn" data-num="3">3</button>
+        <button class="btn" data-num="4">4</button><button class="btn" data-num="5">5</button><button class="btn" data-num="6">6</button>
+        <button class="btn" data-num="7">7</button><button class="btn" data-num="8">8</button><button class="btn" data-num="9">9</button>
+        <button class="btn" data-num=",">,</button><button class="btn" data-num="0">0</button><button class="btn" data-num=".">.</button>
+        <button class="btn" data-num="back" aria-label="Cancella">⌫</button>
+        <button class="btn primary wide2" data-num="enter">Invio</button>
+      </div>
+    </section>
+
     <section id="kbd-view" hidden>
       <button class="btn" id="kbd-close" type="button">← Esci dalla tastiera</button>
       <textarea id="kbd-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"

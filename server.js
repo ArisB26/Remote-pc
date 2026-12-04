@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { createAuth } from './lib/auth.js';
 import { hasCommand, PLATFORM, runCommand, typeText } from './lib/commands.js';
 import { loadCertificate } from './lib/cert.js';
+import { mouseAction } from './lib/mouse.js';
 import { localIPs, PORT } from './lib/network.js';
 
 const MAX_BODY_BYTES = 1024;
@@ -115,12 +116,26 @@ async function handle(req, res, auth) {
   const isStatus = req.method === 'GET' && path === '/api/status';
   const isCommand = req.method === 'POST' && path.startsWith(COMMANDS_PATH);
   const isType = req.method === 'POST' && path === '/api/type';
-  if (!isStatus && !isCommand && !isType) throw new HttpError(404, 'Pagina non trovata');
+  const isMouse = req.method === 'POST' && path === '/api/mouse';
+  if (!isStatus && !isCommand && !isType && !isMouse) throw new HttpError(404, 'Pagina non trovata');
 
   if (!auth.isAuthorized(req.headers.authorization)) {
     throw new HttpError(401, 'Telefono non abbinato');
   }
   if (isStatus) return sendJson(res, 200, { name: hostname() });
+
+  if (isMouse) {
+    let data;
+    try { data = JSON.parse(await readBody(req)); } catch { /* gestito sotto */ }
+    try {
+      await mouseAction(data);
+    } catch (error) {
+      if (/non valid/.test(error.message)) throw new HttpError(400, 'Comando del mouse non valido');
+      console.error(error);
+      throw new HttpError(500, 'Comando del mouse non riuscito');
+    }
+    return sendJson(res, 200, { ok: true });
+  }
 
   if (isType) {
     let data;

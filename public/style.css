@@ -184,3 +184,35 @@ header { display: flex; align-items: center; justify-content: space-between; gap
   border-radius: 16px;
   resize: none;
 }
+
+/* Pulsanti delle modalità */
+.modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.modes .btn { min-height: 60px; margin: 0; }
+#kbd-open { margin-bottom: 0; }
+
+/* Schermate Mouse e Numeri */
+.mode-view { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.mode-view > .btn { min-height: 56px; }
+.clicks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.clicks .btn { min-height: 64px; }
+#touchpad {
+  flex: 1;
+  min-height: 260px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  color: var(--muted);
+  background: var(--card);
+  border: 2px dashed var(--border);
+  border-radius: 18px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#touchpad small { font-size: 0.8rem; }
+.numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.numpad .btn { min-height: 68px; font-size: 1.6rem; }
+.numpad .wide2 { grid-column: span 2; }

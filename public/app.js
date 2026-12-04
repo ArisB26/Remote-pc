@@ -26,6 +26,8 @@ function showMessage(text, kind) {
 
 function showPairing() {
   mainView.hidden = true;
+  $('mouse-view').hidden = true;
+  $('num-view').hidden = true;
   $('kbd-view').hidden = true;
   $('logout').hidden = true;
   pairView.hidden = false;
@@ -37,6 +39,8 @@ function showMain(name) {
   pairView.hidden = true;
   mainView.hidden = false;
   $('kbd-view').hidden = true;
+  $('mouse-view').hidden = true;
+  $('num-view').hidden = true;
   $('logout').hidden = false;
   titleEl.textContent = name || 'PC Remote';
 }
@@ -254,3 +258,92 @@ function sendTyping(text, backspaces) {
 
 $('kbd-open').addEventListener('click', openKeyboard);
 $('kbd-close').addEventListener('click', closeKeyboard);
+
+// --- Schermate Mouse e Numeri (senza disconnettersi) ---
+function openMode(id) {
+  mainView.hidden = true;
+  $('logout').hidden = true;
+  showMessage('');
+  $(id).hidden = false;
+}
+document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => showMain(titleEl.textContent)));
+$('mouse-open').addEventListener('click', () => openMode('mouse-view'));
+$('num-open').addEventListener('click', () => openMode('num-view'));
+
+async function post(path, body) {
+  try {
+    const { status } = await api(path, { method: 'POST', body: JSON.stringify(body) });
+    if (status === 401) resetToPairing();
+    else if (status !== 200) showMessage('Il PC non ha eseguito il comando.', 'error');
+  } catch {
+    showMessage(NO_REPLY, 'error');
+  }
+}
+
+// Touchpad: il movimento si accumula e parte al massimo una richiesta alla volta.
+const SPEED = 2;
+const pad = $('touchpad');
+const pointers = new Map();
+let pendingX = 0;
+let pendingY = 0;
+let pendingScroll = 0;
+let sending = false;
+
+async function flushMouse() {
+  if (sending) return;
+  sending = true;
+  while (Math.round(pendingX) || Math.round(pendingY) || Math.round(pendingScroll)) {
+    const dx = Math.round(pendingX);
+    const dy = Math.round(pendingY);
+    const amount = Math.round(pendingScroll);
+    pendingX -= dx;
+    pendingY -= dy;
+    pendingScroll -= amount;
+    if (amount) await post('/api/mouse', { action: 'scroll', amount: Math.max(-2000, Math.min(2000, amount)) });
+    if (dx || dy) {
+      await post('/api/mouse', {
+        action: 'move',
+        dx: Math.max(-2000, Math.min(2000, dx)),
+        dy: Math.max(-2000, Math.min(2000, dy)),
+      });
+    }
+  }
+  sending = false;
+}
+
+pad.addEventListener('pointerdown', (e) => {
+  pad.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+});
+pad.addEventListener('pointermove', (e) => {
+  const last = pointers.get(e.pointerId);
+  if (!last) return;
+  const dx = e.clientX - last.x;
+  const dy = e.clientY - last.y;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size >= 2) {
+    // Due dita: scorrimento (solo il primo dito conta, per non raddoppiare).
+    if (e.pointerId === pointers.keys().next().value) pendingScroll += -dy * 6;
+  } else {
+    pendingX += dx * SPEED;
+    pendingY += dy * SPEED;
+  }
+  flushMouse();
+});
+for (const type of ['pointerup', 'pointercancel']) {
+  pad.addEventListener(type, (e) => pointers.delete(e.pointerId));
+}
+$('click-left').addEventListener('click', () => post('/api/mouse', { action: 'left' }));
+$('click-right').addEventListener('click', () => post('/api/mouse', { action: 'right' }));
+
+// Tastierino numerico: un tocco = un tasto sul PC, in ordine.
+let numQueue = Promise.resolve();
+$('num-view').addEventListener('click', (e) => {
+  const key = e.target.closest('[data-num]')?.dataset.num;
+  if (!key) return;
+  let body;
+  if (key === 'back') body = { text: '', backspaces: 1 };
+  else if (key === 'enter') body = { text: '\n', backspaces: 0 };
+  else body = { text: key, backspaces: 0 };
+  numQueue = numQueue.then(() => post('/api/type', body));
+});
