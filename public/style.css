@@ -1,0 +1,186 @@
+:root {
+  --bg: #f4f5f7;
+  --fg: #1a1c20;
+  --card: #ffffff;
+  --border: #d5d8de;
+  --accent: #2563eb;
+  --accent-fg: #ffffff;
+  --danger: #c62828;
+  --danger-fg: #ffffff;
+  --muted: #5b616b;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161a;
+    --fg: #eceef1;
+    --card: #1e2127;
+    --border: #353a43;
+    --accent: #5b8def;
+    --accent-fg: #0b1220;
+    --danger: #ef5350;
+    --danger-fg: #1a0707;
+    --muted: #a0a6b0;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; min-height: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 18px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+main {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+}
+
+h1 { font-size: 1.3rem; margin: 8px 0 16px; }
+h2 { font-size: 1.2rem; margin: 0 0 8px; }
+
+[hidden] { display: none !important; }
+
+.hint { color: var(--muted); margin: 0 0 16px; }
+
+label { display: block; font-weight: 600; margin-bottom: 6px; }
+
+input {
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 1.6rem;
+  letter-spacing: 0.3em;
+  text-align: center;
+  color: var(--fg);
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  margin-bottom: 16px;
+}
+
+input:focus-visible, .btn:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 16px;
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--fg);
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.btn small { font-weight: 400; font-size: 0.8rem; color: var(--muted); }
+.btn:active { transform: scale(0.98); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn.danger { background: var(--danger); border-color: var(--danger); color: var(--danger-fg); }
+
+/* Pulsanti sempre ancorati in basso: raggiungibili col pollice e fermi quando il messaggio appare o sparisce */
+#main-view { margin-top: auto; padding-top: 16px; }
+.buttons { display: flex; flex-direction: column; gap: 14px; }
+
+#message {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 2px solid var(--border);
+  font-weight: 600;
+}
+#message.ok { border-color: #2e9d57; }
+#message.error { border-color: var(--danger); }
+
+/* Schermi bassi: messaggio e pulsanti devono stare insieme senza scorrere, altrimenti i pulsanti si spostano */
+@media (max-height: 500px) {
+  h1 { margin: 0 0 8px; }
+  #message { margin-top: 0; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  main { max-width: 640px; }
+  .buttons { flex-direction: row; }
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) 16px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.dialog {
+  width: 100%;
+  max-width: 480px;
+  padding: 20px;
+  background: var(--card);
+  border-radius: 20px;
+}
+
+.dialog p { margin: 0 0 16px; color: var(--muted); }
+.dialog-buttons { display: flex; gap: 12px; }
+.dialog-buttons .btn { min-height: 64px; }
+
+/* Intestazione con pulsante Esci in alto a destra */
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.logout {
+  min-height: 44px;
+  padding: 6px 16px;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--fg);
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+/* Griglia dei tasti */
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.keys .btn { min-height: 60px; font-size: 1.3rem; }
+.keys .btn.wide { grid-column: 1 / -1; }
+
+/* Tastiera a schermo intero */
+#kbd-open { margin-bottom: 14px; min-height: 60px; }
+#kbd-view { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+#kbd-close { min-height: 56px; }
+#kbd-input {
+  flex: 1;
+  min-height: 200px;
+  width: 100%;
+  padding: 14px;
+  font: inherit;
+  font-size: 1.2rem;
+  color: var(--fg);
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  resize: none;
+}
