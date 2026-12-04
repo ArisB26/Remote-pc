@@ -64,7 +64,7 @@ test('abbinamento: il PIN giusto dà un token valido, salvato solo come hash', a
   assert.ok(!saved.includes(body.token));
 
   const response = await request('GET', '/api/status', { token: body.token });
-  assert.deepEqual(response, { status: 200, body: { name: hostname(), wayland: false } });
+  assert.deepEqual(response, { status: 200, body: { name: hostname(), wayland: false, platform: 'win32' } });
 });
 
 test('il token e il PIN restano validi dopo un riavvio', async () => {

@@ -26,6 +26,10 @@ const windows = {
   'vol-down': winKey('[char]174'),
   'vol-up': winKey('[char]175'),
   mute: winKey('[char]173'),
+  'select-all': winKey("'^a'"),
+  delete: winKey("'{DEL}'"),
+  // SendKeys non può premere il tasto Windows: Ctrl+Esc apre il menu Start, come il tasto Windows.
+  'os-key': winKey("'^{ESC}'"),
   cut: winKey("'^x'"),
   copy: winKey("'^c'"),
   paste: winKey("'^v'"),
@@ -67,6 +71,11 @@ const mac = {
   'vol-down': osascript('set volume output volume ((output volume of (get volume settings)) - 6)'),
   'vol-up': osascript('set volume output volume ((output volume of (get volume settings)) + 6)'),
   mute: osascript('set volume output muted (not (output muted of (get volume settings)))'),
+  'select-all': macKeystroke('a', 'command down'),
+  // Canc: cancella il carattere a destra (fn+Backspace sulle tastiere Mac).
+  delete: macKeyCode(117),
+  // Il tasto Cmd da solo non fa nulla: si apre Spotlight (Cmd+Spazio).
+  'os-key': macKeyCode(49, 'command down'),
   cut: macKeystroke('x', 'command down'),
   copy: macKeystroke('c', 'command down'),
   paste: macKeystroke('v', 'command down'),
@@ -95,6 +104,9 @@ const linux = {
   'vol-down': [{ file: 'pactl', args: ['set-sink-volume', '@DEFAULT_SINK@', '-5%'] }, ...xdotool('XF86AudioLowerVolume')],
   'vol-up': [{ file: 'pactl', args: ['set-sink-volume', '@DEFAULT_SINK@', '+5%'] }, ...xdotool('XF86AudioRaiseVolume')],
   mute: [{ file: 'pactl', args: ['set-sink-mute', '@DEFAULT_SINK@', 'toggle'] }, ...xdotool('XF86AudioMute')],
+  'select-all': xdotool('ctrl+a'),
+  delete: xdotool('Delete'),
+  'os-key': xdotool('super'),
   cut: xdotool('ctrl+x'),
   copy: xdotool('ctrl+c'),
   paste: xdotool('ctrl+v'),

@@ -189,7 +189,7 @@ async function handle(req, res, auth) {
   if (!auth.isAuthorized(req.headers.authorization)) {
     throw new HttpError(401, 'Telefono non abbinato');
   }
-  if (isStatus) return sendJson(res, 200, { name: auth.name, wayland: WAYLAND });
+  if (isStatus) return sendJson(res, 200, { name: auth.name, wayland: WAYLAND, platform: PLATFORM });
 
   if (isLogout) {
     auth.logout(req.headers.authorization);

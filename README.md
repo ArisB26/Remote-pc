@@ -1,6 +1,6 @@
 # Remote PC
 
-Controlla il tuo computer dal telefono, sulla rete di casa: tasti (Esc, Invio, frecce, volume, Copia/Incolla, Spazio), una tastiera a schermo intero per scrivere sul computer, un touchpad per muovere il mouse con click sinistro e destro, un tastierino numerico, chiudi la finestra attiva, blocca o spegni il computer.
+Controlla il tuo computer dal telefono, sulla rete di casa: tasti (Esc, Invio, frecce, volume, Taglia/Copia/Incolla, Seleziona tutto, Annulla/Ripeti, Canc, Spazio, tasto Windows), una tastiera a schermo intero per scrivere sul computer, un touchpad per muovere il mouse con click sinistro e destro, un tastierino numerico, chiudi la finestra attiva, blocca o spegni il computer.
 
 Funziona su **Windows**, **macOS** e **Linux**. La connessione è in **HTTPS**.
 
@@ -91,7 +91,7 @@ bash install.sh
 
 Poi consenti **node** in **Impostazioni di Sistema → Privacy e sicurezza → Accessibilità** (lo script apre la pagina giusta; se `node` non compare, aggiungilo con **+**). Senza questo permesso tasti e tastiera non funzionano. Se macOS chiede di consentire connessioni in entrata a `node`, scegli **Consenti**.
 
-Remote PC parte da solo a ogni accesso (LaunchAgent). Su Mac **Chiudi finestra** invia Cmd+W e **Copia/Incolla** usano Cmd+C / Cmd+V.
+Remote PC parte da solo a ogni accesso (LaunchAgent). Su Mac **Chiudi finestra** invia Cmd+W, le scorciatoie con Ctrl usano Cmd (Copia, Incolla, Taglia, Seleziona tutto, Annulla), **Ripeti** è Cmd+Maiusc+Z e il tasto del sistema apre **Spotlight**.
 
 ## Installazione su Linux
 

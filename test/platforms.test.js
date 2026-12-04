@@ -12,7 +12,7 @@ function dryRun(platform, code) {
 const run = (id) => `const m = await import(${JSON.stringify(new URL('../programma/lib/commands.js', import.meta.url).href)}); await m.runCommand(${JSON.stringify(id)});`;
 const type = (text, bs) => `const m = await import(${JSON.stringify(new URL('../programma/lib/commands.js', import.meta.url).href)}); await m.typeText(${JSON.stringify(text)}, ${bs});`;
 
-const ids = ['esc', 'enter', 'space', 'left', 'right', 'up', 'down', 'vol-down', 'vol-up', 'mute', 'cut', 'copy', 'paste', 'undo', 'redo', 'alt-f4', 'lock', 'shutdown'];
+const ids = ['esc', 'enter', 'space', 'left', 'right', 'up', 'down', 'vol-down', 'vol-up', 'mute', 'select-all', 'delete', 'os-key', 'cut', 'copy', 'paste', 'undo', 'redo', 'alt-f4', 'lock', 'shutdown'];
 
 for (const platform of ['win32', 'darwin', 'linux']) {
   test(`${platform}: tutti i comandi esistono`, () => {
@@ -76,3 +76,12 @@ for (const [platform, exe] of [['darwin', '/bin/true'], ['win32', '/bin/true'], 
     assert.ok(errors <= 8, `${errors} righe di errore:\n${result.stderr}`);
   });
 }
+
+test('Seleziona tutto, Canc e tasto del sistema su ogni sistema', () => {
+  assert.match(dryRun('win32', run('os-key')), /SendKeys\('\^\{ESC\}'\)/);
+  assert.match(dryRun('win32', run('delete')), /SendKeys\('\{DEL\}'\)/);
+  assert.match(dryRun('darwin', run('select-all')), /keystroke "a" using \{command down\}/);
+  assert.match(dryRun('darwin', run('os-key')), /key code 49 using \{command down\}/);
+  assert.match(dryRun('linux', run('os-key')), /xdotool key --clearmodifiers super$/m);
+  assert.match(dryRun('linux', run('delete')), /xdotool key --clearmodifiers Delete/);
+});

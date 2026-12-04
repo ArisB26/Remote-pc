@@ -66,6 +66,24 @@ async function api(path, options) {
 
 const NO_REPLY = 'Il PC non risponde. Controlla che sia acceso e sulla stessa rete Wi-Fi.';
 
+// Etichette dei tasti che cambiano con il sistema del PC (Mac usa Cmd al posto di Ctrl).
+const OS_KEY = {
+  win32: ['⊞ Start', 'Tasto Windows'],
+  darwin: ['⌘ Spotlight', 'Cmd+Spazio'],
+  linux: ['❖ Super', 'Tasto Super'],
+};
+function showPlatform(platform) {
+  const [label, hint] = OS_KEY[platform] || OS_KEY.win32;
+  $('os-key').innerHTML = '';
+  $('os-key').append(label, Object.assign(document.createElement('small'), { textContent: hint }));
+  if (platform === 'darwin') {
+    document.querySelectorAll('[data-command] small').forEach((small) => {
+      small.textContent = small.textContent.replace(/^Ctrl\+/, 'Cmd+');
+    });
+    document.querySelector('[data-command="redo"] small').textContent = 'Cmd+Maiusc+Z';
+  }
+}
+
 async function checkStatus() {
   if (!localStorage.getItem(TOKEN_KEY)) {
     showPairing();
@@ -76,6 +94,7 @@ async function checkStatus() {
     if (status === 401) return resetToPairing();
     if (status === 200) {
       showMain(data.name);
+      showPlatform(data.platform);
       // Su Linux con Wayland tasti, tastiera e mouse non funzionano: lo si dice subito.
       showMessage(data.wayland ? 'Il PC usa Wayland: tasti, tastiera e mouse non funzionano. Scegli una sessione X11 all\'accesso (vedi README). Blocca, Spegni e Volume funzionano.' : '', data.wayland ? 'error' : '');
       return;
@@ -134,6 +153,9 @@ const DONE = {
   'vol-up': 'Volume su.',
   mute: 'Audio on/off.',
   cut: 'Ctrl+X inviato.',
+  'select-all': 'Ctrl+A inviato.',
+  delete: 'Canc inviato.',
+  'os-key': 'Tasto del sistema inviato.',
   copy: 'Ctrl+C inviato.',
   paste: 'Ctrl+V inviato.',
   undo: 'Ctrl+Z inviato.',
