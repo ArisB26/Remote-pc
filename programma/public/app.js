@@ -13,6 +13,14 @@ const confirmEl = $('confirm');
 
 let messageTimer = null;
 let busy = false;
+// Stato della schermata Schermo del PC: dichiarato qui in cima perché anche la schermata
+// del PIN, che compare subito all'apertura, ferma lo schermo (stopScreen).
+const screenImg = $('screen-img');
+let screenOn = false;
+let screenId = 0;
+let screenUrl = null;
+let screenRun = 0;
+const MIN_FRAME_MS = 100;
 
 function showMessage(text, kind) {
   clearTimeout(messageTimer);
@@ -315,12 +323,6 @@ $('screen-open').addEventListener('click', () => {
 // --- Schermo del PC ---
 // Una nuova immagine viene chiesta appena arriva la precedente: va veloce quanto il PC riesce.
 // Si ferma quando si esce dalla schermata o dall'app, così non consuma rete in sottofondo.
-const screenImg = $('screen-img');
-let screenOn = false;
-let screenId = 0;
-let screenUrl = null;
-let screenRun = 0;
-const MIN_FRAME_MS = 100;
 
 function stopScreen() {
   screenOn = false;
