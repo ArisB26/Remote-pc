@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { X509Certificate } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -321,3 +321,57 @@ test('server: pagine con Content-Security-Policy e Referrer-Policy', () => withS
   assert.match(page.headers['content-security-policy'], /default-src 'self'/);
   assert.equal(page.headers['referrer-policy'], 'no-referrer');
 }));
+
+// ---------- Revisione 2 ----------
+
+test('blocco: il PIN giusto durante il blocco non allunga il blocco né conta come errore', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const ip = '192.168.1.66';
+  const auth = createAuth(dataDir);
+  for (let i = 0; i < 5; i += 1) auth.pair(wrong(auth), ip);
+  const before = auth.blockedFor(ip);
+  const attempts = () => JSON.parse(readFileSync(join(dataDir, 'tentativi.json'), 'utf8'));
+  const globalBefore = attempts().global.length;
+  for (let i = 0; i < 10; i += 1) assert.equal(auth.pair(auth.pin, ip), null);
+  assert.equal(auth.blockedFor(ip), before);
+  assert.equal(attempts().global.length, globalBefore);
+  assert.equal(attempts().ips[ip].wrong, 0);
+  // Finito il blocco, il PIN giusto funziona al primo colpo.
+  t.mock.timers.tick(before);
+  assert.ok(auth.pair(auth.pin, ip));
+});
+
+test('blocco per tutti: il codice di recupero funziona, ma al massimo 3 volte all\'ora', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const auth = createAuth(dataDir);
+  for (let i = 0; i < 50; i += 1) auth.pair(wrong(auth), `10.0.${i}.1`);
+  const code = () => /(\d{8})/.exec(readFileSync(join(dataDir, 'codice-recupero.txt'), 'utf8'))[1];
+  assert.equal(auth.pair(auth.pin, '192.168.1.2'), null);
+  // Il codice giusto entra subito.
+  assert.ok(auth.pair(code(), '192.168.1.2'));
+  // Due codici sbagliati, poi il limite: anche quello giusto viene rifiutato fino allo scadere dell'ora.
+  assert.equal(auth.pair('11111111', '192.168.1.3'), null);
+  assert.equal(auth.pair('22222222', '192.168.1.4'), null);
+  assert.equal(auth.pair(code(), '192.168.1.2'), null);
+  t.mock.timers.tick(HOUR);
+  assert.ok(auth.pair(auth.pin, '192.168.1.2'));
+});
+
+test('certificato: se chiave e certificato non corrispondono vengono rifatti', () => {
+  const first = loadCertificate(dataDir, ['192.168.1.50']);
+  const other = loadCertificate(mkdtempSync(join(tmpdir(), 'altra-')), ['192.168.1.50']);
+  writeFileSync(join(dataDir, 'key.pem'), other.key);
+  const fixed = loadCertificate(dataDir, ['192.168.1.50']);
+  assert.equal(fixed.created, true);
+  assert.equal(fixed.ca, first.ca);
+  assert.notEqual(fixed.key, other.key);
+  // Anche una CA con la chiave sbagliata viene rifatta.
+  writeFileSync(join(dataDir, 'ca-key.pem'), other.key);
+  assert.notEqual(loadCertificate(dataDir, ['192.168.1.50']).ca, first.ca);
+  // Nessun file temporaneo lasciato in giro.
+  assert.deepEqual(readdirSync(dataDir).filter((f) => f.endsWith('.tmp')), []);
+});
+
+test('certificato: numeri di serie sempre codificati correttamente', () => {
+  for (let i = 0; i < 300; i += 1) new X509Certificate(generateLeaf({ ...loadCertificate(dataDir, []), cert: readFileSync(join(dataDir, 'ca.pem'), 'utf8'), key: readFileSync(join(dataDir, 'ca-key.pem'), 'utf8') }, []).cert);
+});

@@ -183,7 +183,11 @@ Quando esci dall'app (Home, cambio app, schermo spento) o premi **Esci** in alto
 - **Mouse**: trascina il dito nel riquadro per spostare il cursore; sopra ci sono **Click sinistro** e **Click destro**; con due dita scorri le pagine.
 - **Numeri**: tastierino 1–9 e 0, virgola, punto, ⌫ e Invio.
 
-Dopo 5 PIN sbagliati **quel telefono** (quell'indirizzo) viene bloccato per 15 minuti; ogni altra serie di 5 errori raddoppia l'attesa (30 minuti, 1 ora…, al massimo 24 ore). Gli altri telefoni non vengono bloccati, così nessuno può chiuderti fuori sbagliando il PIN apposta. Con più di 50 errori in un'ora da tutta la rete, l'abbinamento si ferma per tutti fino allo scadere dell'ora. Il blocco resta anche se riavvii Remote PC. Il [codice di recupero](#codice-di-recupero-e-indirizzo) funziona anche durante il blocco del tuo telefono.
+Dopo 5 PIN sbagliati **quel telefono** (quell'indirizzo) viene bloccato per 15 minuti; ogni altra serie di 5 errori raddoppia l'attesa (30 minuti, 1 ora…, al massimo 24 ore). Gli altri telefoni non vengono bloccati, così nessuno può chiuderti fuori sbagliando il PIN apposta. Con più di 50 errori in un'ora da tutta la rete, l'abbinamento con il PIN si ferma per tutti fino allo scadere dell'ora. Il blocco resta anche se riavvii Remote PC.
+
+Durante un blocco, inserire il PIN giusto non peggiora nulla: viene semplicemente ignorato finché il blocco non finisce. Per rientrare subito usa il [codice di recupero](#codice-di-recupero-e-indirizzo): funziona sempre durante il blocco del tuo telefono e anche durante quello di tutta la rete, ma in quel caso al massimo 3 tentativi all'ora in tutto.
+
+> **Il blocco per tutti è scattato e non sei stato tu?** Qualcuno collegato alla tua rete sta provando PIN a caso. Cambia il PIN dall'app (con 6 cifre o più), poi controlla nella pagina del router i dispositivi collegati e cambia la password del Wi‑Fi se ne trovi di sconosciuti.
 
 ## Il telefono non raggiunge il computer
 
@@ -259,5 +263,9 @@ Poi puoi cancellare la cartella del progetto.
 ```bash
 npm test
 ```
+
+Per chi modifica il progetto con Claude Code:
+- `.claude/skills/remote-pc-security` contiene la **checklist di sicurezza** da seguire a ogni modifica e prima di ogni pubblicazione;
+- `.claude/settings.json` lancia `npm test` da solo alla fine di ogni risposta di Claude, se sono cambiati file in `programma`, `test` o `installazione`, e lo ferma se i test non passano.
 
 Con `PC_REMOTE_DRY_RUN=1` i comandi vengono solo stampati, non eseguiti. `PC_REMOTE_PLATFORM` (`win32`, `darwin`, `linux`) simula un altro sistema, `PC_REMOTE_PORT` cambia la porta.

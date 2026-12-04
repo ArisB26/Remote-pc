@@ -1,8 +1,8 @@
 // Certificati HTTPS creati al primo avvio senza programmi esterni:
 // - una CA stabile, da installare sul telefono una volta sola, valida solo per la rete locale;
 // - il certificato del server, firmato dalla CA, con gli indirizzi del PC: se cambiano, viene rifatto.
-import { createHash, createPrivateKey, createSign, generateKeyPairSync, randomBytes, X509Certificate } from 'node:crypto';
-import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash, createPrivateKey, createPublicKey, createSign, generateKeyPairSync, randomBytes, X509Certificate } from 'node:crypto';
+import { chmodSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { isIPv4 } from 'node:net';
 import { join } from 'node:path';
 
@@ -32,6 +32,9 @@ function oid(text) {
 }
 function integer(buffer) {
   let bytes = Buffer.from(buffer);
+  // DER vuole la forma più corta: niente zeri iniziali superflui (altrimenti OpenSSL rifiuta
+  // il certificato con «illegal padding», circa una volta su 256 per il numero di serie casuale).
+  while (bytes.length > 1 && bytes[0] === 0 && !(bytes[1] & 0x80)) bytes = bytes.subarray(1);
   if (bytes[0] & 0x80) bytes = Buffer.concat([Buffer.from([0]), bytes]);
   return tlv(0x02, bytes);
 }
@@ -141,10 +144,24 @@ export function generateLeaf(ca, ips) {
 
 // Scrive un file leggibile solo dall'utente. Su Windows i permessi Unix vengono ignorati:
 // lì la cartella del progetto è protetta dai permessi del profilo utente.
+// Scrittura atomica (file temporaneo e poi rename): un arresto a metà non lascia una chiave rotta.
 export function writeSecret(file, content) {
-  writeFileSync(file, content, { mode: 0o600 });
-  // Se il file esisteva già, mode non viene applicato: lo si imposta a parte.
-  try { chmodSync(file, 0o600); } catch { /* file system senza permessi Unix */ }
+  const temporary = `${file}.tmp`;
+  writeFileSync(temporary, content, { mode: 0o600 });
+  // Se il file temporaneo esisteva già, mode non viene applicato: lo si imposta a parte.
+  try { chmodSync(temporary, 0o600); } catch { /* file system senza permessi Unix */ }
+  renameSync(temporary, file);
+}
+
+function writePublic(file, content) {
+  writeFileSync(`${file}.tmp`, content);
+  renameSync(`${file}.tmp`, file);
+}
+
+// Vero se la chiave privata è quella del certificato.
+function keyMatches(cert, key) {
+  const fromKey = createPublicKey(createPrivateKey(key)).export({ type: 'spki', format: 'der' });
+  return fromKey.equals(new X509Certificate(cert).publicKey.export({ type: 'spki', format: 'der' }));
 }
 
 // Carica la CA da dataDir, o la crea la prima volta (anche nelle installazioni con il vecchio certificato).
@@ -153,13 +170,13 @@ function loadCA(dataDir) {
   const keyFile = join(dataDir, 'ca-key.pem');
   try {
     const ca = { cert: readFileSync(certFile, 'utf8'), key: readFileSync(keyFile, 'utf8') };
-    if (new X509Certificate(ca.cert).ca) return { ...ca, created: false };
+    if (new X509Certificate(ca.cert).ca && keyMatches(ca.cert, ca.key)) return { ...ca, created: false };
   } catch {
     // Mancante o illeggibile: si rigenera.
   }
   const ca = generateCA();
   writeSecret(keyFile, ca.key);
-  writeFileSync(certFile, ca.cert);
+  writePublic(certFile, ca.cert);
   return { ...ca, created: true };
 }
 
@@ -178,7 +195,8 @@ export function loadCertificate(dataDir, ips) {
       const saved = JSON.parse(readFileSync(ipsFile, 'utf8'));
       const leaf = { cert: readFileSync(certFile, 'utf8'), key: readFileSync(keyFile, 'utf8') };
       const x509 = new X509Certificate(leaf.cert);
-      const valid = !x509.ca && x509.verify(new X509Certificate(ca.cert).publicKey) &&
+      // Certificato e chiave devono corrispondere, altrimenti il server non parte: in quel caso si rifanno.
+      const valid = !x509.ca && x509.verify(new X509Certificate(ca.cert).publicKey) && keyMatches(leaf.cert, leaf.key) &&
         new Date(x509.validTo).getTime() - Date.now() > RENEW_MS;
       if (valid && wanted.every((ip) => saved.includes(ip))) return result(leaf, false);
     } catch {
@@ -187,7 +205,7 @@ export function loadCertificate(dataDir, ips) {
   }
   const leaf = generateLeaf(ca, wanted);
   writeSecret(keyFile, leaf.key);
-  writeFileSync(certFile, leaf.cert);
-  writeFileSync(ipsFile, JSON.stringify(wanted));
+  writePublic(certFile, leaf.cert);
+  writePublic(ipsFile, JSON.stringify(wanted));
   return result(leaf, true);
 }

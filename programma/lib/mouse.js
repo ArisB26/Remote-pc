@@ -34,18 +34,47 @@ while (($line = [Console]::In.ReadLine()) -ne $null) {
 }
 `;
 
-let windowsChild = null;
-function windowsSend(line) {
-  if (!windowsChild || windowsChild.exitCode !== null || windowsChild.killed) {
-    const powershell = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-    windowsChild = spawn(powershell,
-      ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(WINDOWS_SCRIPT, 'utf16le').toString('base64')],
-      { windowsHide: true, stdio: ['pipe', 'ignore', 'inherit'] });
-    windowsChild.on('error', (error) => { console.error(error); windowsChild = null; });
-    windowsChild.on('exit', () => { windowsChild = null; });
-  }
-  windowsChild.stdin.write(`${line}\n`);
+// Un processo che resta aperto e riceve una riga per comando (Windows e Mac).
+// Se si chiude o non parte (es. su Mac manca il permesso Accessibilità), il server non deve cadere:
+// gli errori di stdin vengono gestiti e il processo viene riavviato al massimo una volta al secondo.
+const RESTART_MS = 1000;
+function lineProcess(label, start, hint) {
+  let child = null;
+  let startedAt = 0;
+  let warned = false;
+  return (line) => {
+    if (!child) {
+      const now = Date.now();
+      // Riavvio troppo ravvicinato: il comando viene scartato, il prossimo ritenterà.
+      if (now - startedAt < RESTART_MS) return;
+      startedAt = now;
+      const current = start();
+      child = current;
+      const forget = () => { if (child === current) child = null; };
+      current.on('error', (error) => { console.error(`${label}: ${error.message}`); forget(); });
+      current.on('exit', (code) => {
+        forget();
+        // Chiuso subito dopo l'avvio: quasi sempre manca qualcosa sul sistema.
+        if (Date.now() - startedAt < 2000 && !warned) {
+          warned = true;
+          console.error(`${label}: il processo del mouse si è chiuso subito (codice ${code}). ${hint}`);
+        }
+      });
+      current.stdin.on('error', (error) => { console.error(`${label}: ${error.message}`); forget(); });
+    }
+    if (child.stdin.writable) child.stdin.write(`${line}\n`);
+  };
 }
+
+// Solo per i test: sostituisce l'eseguibile del mouse, per simulare un processo che si chiude subito.
+const TEST_EXE = process.env.PC_REMOTE_TEST_MOUSE_EXE;
+
+const windowsSend = lineProcess('Mouse (Windows)', () => {
+  const powershell = TEST_EXE || join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  return spawn(powershell,
+    ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(WINDOWS_SCRIPT, 'utf16le').toString('base64')],
+    { windowsHide: true, stdio: ['pipe', 'ignore', 'inherit'] });
+}, 'Controlla che PowerShell funzioni.');
 
 // ---------- macOS: un processo JavaScript for Automation resta aperto e riceve righe, come su Windows ----------
 // Usa CoreGraphics (serve il permesso Accessibilità). Avviare osascript a ogni movimento era troppo lento.
@@ -88,15 +117,9 @@ for (;;) {
 }
 `;
 
-let macChild = null;
-function macSend(line) {
-  if (!macChild || macChild.exitCode !== null || macChild.killed) {
-    macChild = spawn('/usr/bin/osascript', ['-l', 'JavaScript', '-e', MAC_SCRIPT], { stdio: ['pipe', 'ignore', 'inherit'] });
-    macChild.on('error', (error) => { console.error(error); macChild = null; });
-    macChild.on('exit', () => { macChild = null; });
-  }
-  macChild.stdin.write(`${line}\n`);
-}
+const macSend = lineProcess('Mouse (Mac)', () =>
+  spawn(TEST_EXE || '/usr/bin/osascript', ['-l', 'JavaScript', '-e', MAC_SCRIPT], { stdio: ['pipe', 'ignore', 'inherit'] }),
+'Manca il permesso Accessibilità per node? Impostazioni di Sistema → Privacy e sicurezza → Accessibilità.');
 
 // ---------- Linux: xdotool (sessione X11) ----------
 // Un processo per comando; i movimenti che arrivano mentre uno è in corso vengono sommati

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 
 // Esegue un comando in modalità prova come se fossimo sul sistema indicato e restituisce la riga stampata.
@@ -51,5 +51,28 @@ for (const platform of ['win32', 'darwin', 'linux']) {
     for (const bad of [{ action: 'move', dx: '1;x', dy: 0 }, { action: 'move', dx: 99999, dy: 0 }, { action: 'boh' }]) {
       assert.throws(() => dryRun(platform, mouse(bad)));
     }
+  });
+}
+
+// Se il processo del mouse si chiude subito (es. su Mac senza permesso Accessibilità) o non esiste,
+// il server non deve cadere e non deve riavviarlo all'infinito.
+for (const [platform, exe] of [['darwin', '/bin/true'], ['win32', '/bin/true'], ['darwin', '/non/esiste']]) {
+  test(`${platform}: il mouse non fa cadere il server se il processo muore (${exe})`, { skip: process.platform === 'win32' && 'serve /bin/true' }, () => {
+    const code = `
+      const m = await import(${JSON.stringify(new URL('../programma/lib/mouse.js', import.meta.url).href)});
+      for (let i = 0; i < 200; i += 1) {
+        await m.mouseAction({ action: 'move', dx: 1, dy: 1 });
+        await new Promise((r) => setTimeout(r, 10));
+      }
+      console.log('ancora vivo');`;
+    const result = spawnSync(process.execPath, ['--input-type=module', '-e', code], {
+      env: { ...process.env, PC_REMOTE_DRY_RUN: '', PC_REMOTE_PLATFORM: platform, PC_REMOTE_TEST_MOUSE_EXE: exe },
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /ancora vivo/);
+    // In circa 2 secondi al massimo 3-4 avvii, non uno per movimento.
+    const errors = result.stderr.split('\n').filter((l) => /Mouse/.test(l)).length;
+    assert.ok(errors <= 8, `${errors} righe di errore:\n${result.stderr}`);
   });
 }

@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && git diff --quiet HEAD -- programma test installazione 2>/dev/null || npm test --silent >/dev/null 2>&1 || { echo 'npm test non passa: correggi prima di finire (vedi la skill remote-pc-security).' >&2; exit 2; }",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}

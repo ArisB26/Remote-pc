@@ -19,6 +19,9 @@ const MAX_BLOCK_MS = 24 * 3600 * 1000;
 // Limite per tutta la rete: chi cambia indirizzo a ogni tentativo viene fermato qui.
 const GLOBAL_MAX_WRONG = 50;
 const GLOBAL_WINDOW_MS = 3600 * 1000;
+// Durante il blocco per tutta la rete resta solo il codice di recupero, con un limite suo:
+// 3 tentativi all'ora in tutto. Con 100 milioni di combinazioni resta impossibile da indovinare.
+const RECOVERY_MAX_TRIES = 3;
 // Indirizzi ricordati al massimo, e per quanto tempo dopo l'ultimo errore.
 const MAX_TRACKED_IPS = 500;
 const FORGET_IP_MS = 7 * 24 * 3600 * 1000;
@@ -105,9 +108,10 @@ function loadAttempts(file) {
     return {
       ips: saved.ips && typeof saved.ips === 'object' ? saved.ips : {},
       global: Array.isArray(saved.global) ? saved.global.filter(Number.isFinite) : [],
+      recovery: Array.isArray(saved.recovery) ? saved.recovery.filter(Number.isFinite) : [],
     };
   } catch {
-    return { ips: {}, global: [] };
+    return { ips: {}, global: [], recovery: [] };
   }
 }
 
@@ -166,6 +170,7 @@ export function createAuth(dataDir) {
   }
   function cleanAttempts(now) {
     attempts.global = attempts.global.filter((t) => now - t < GLOBAL_WINDOW_MS);
+    attempts.recovery = attempts.recovery.filter((t) => now - t < GLOBAL_WINDOW_MS);
     for (const [ip, entry] of Object.entries(attempts.ips)) {
       if (now - (entry.last ?? 0) > FORGET_IP_MS) delete attempts.ips[ip];
     }
@@ -240,20 +245,27 @@ export function createAuth(dataDir) {
     },
 
     // Restituisce un nuovo token, o null se il PIN è errato o l'abbinamento è bloccato.
-    // Il codice di recupero funziona anche quando l'indirizzo è bloccato, ma non oltre il limite
-    // di tutta la rete: così il proprietario che ha sbagliato il PIN può rientrare subito,
-    // e indovinare le 100 milioni di combinazioni del codice resta impossibile.
+    // Durante un blocco vale solo il codice di recupero, così il proprietario può sempre rientrare:
+    // - indirizzo bloccato: gli altri tentativi vengono ignorati, senza allungare il blocco
+    //   (anche il PIN giusto, che altrimenti conterebbe come errore);
+    // - blocco per tutta la rete: al massimo 3 tentativi all'ora con codici di 8 cifre.
     pair(pin, ip = '') {
       const now = Date.now();
-      if (globalBlockedUntil(now) > now) return null;
-      const ipBlocked = ipBlockedUntil(ip) > now;
-      const pinOk = !ipBlocked && timingSafeEqual(sha256(pin), sha256(config.pin));
       const recoveryOk = timingSafeEqual(sha256(pin), sha256(recoveryCode));
-      if (recoveryOk) newRecoveryCode();
-      if (!pinOk && !recoveryOk) {
+      if (globalBlockedUntil(now) > now) {
+        if (!/^\d{8}$/.test(pin)) return null;
+        cleanAttempts(now);
+        if (attempts.recovery.length >= RECOVERY_MAX_TRIES) return null;
+        attempts.recovery.push(now);
+        saveAttempts();
+        if (!recoveryOk) return null;
+      } else if (ipBlockedUntil(ip) > now) {
+        if (!recoveryOk) return null;
+      } else if (!recoveryOk && !timingSafeEqual(sha256(pin), sha256(config.pin))) {
         recordWrong(ip, now);
         return null;
       }
+      if (recoveryOk) newRecoveryCode();
       if (attempts.ips[ip]) {
         delete attempts.ips[ip];
         saveAttempts();
