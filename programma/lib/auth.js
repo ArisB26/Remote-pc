@@ -89,13 +89,18 @@ export function loadConfig(file) {
 }
 
 // Comandi per riavviare Remote PC, scritti in fondo a codice-recupero.txt.
+// Comandi scritti in fondo a codice-recupero.txt: prima per riaccendere il server, poi per reinstallarlo.
 function restartCommands() {
   const root = join(import.meta.dirname, '..', '..');
-  if (PLATFORM === 'win32') {
-    return [`cd ${join(root, 'installazione', 'windows')}`, 'powershell -ExecutionPolicy Bypass -File .\\install.ps1'];
-  }
-  const folder = PLATFORM === 'darwin' ? 'mac' : 'linux';
-  return [`cd "${join(root, 'installazione', folder)}"`, 'bash install.sh'];
+  const start = {
+    win32: ["In caso di spegnimento del server, in PowerShell:", "  Start-ScheduledTask -TaskName 'Remote PC'"],
+    darwin: ['In caso di spegnimento del server, nel Terminale:', '  launchctl kickstart -k gui/$(id -u)/com.remotepc.server'],
+    linux: ['In caso di spegnimento del server, nel terminale:', '  systemctl --user restart remote-pc'],
+  }[PLATFORM] ?? [];
+  const reinstall = PLATFORM === 'win32'
+    ? [`  cd ${join(root, 'installazione', 'windows')}`, '  powershell -ExecutionPolicy Bypass -File .\\install.ps1']
+    : [`  cd "${join(root, 'installazione', PLATFORM === 'darwin' ? 'mac' : 'linux')}"`, '  bash install.sh'];
+  return [...start, '', 'Se non basta, reinstalla Remote PC (PIN e abbinamenti restano):', ...reinstall];
 }
 
 function saveConfig(file, config) {

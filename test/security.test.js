@@ -375,3 +375,9 @@ test('certificato: se chiave e certificato non corrispondono vengono rifatti', (
 test('certificato: numeri di serie sempre codificati correttamente', () => {
   for (let i = 0; i < 300; i += 1) new X509Certificate(generateLeaf({ ...loadCertificate(dataDir, []), cert: readFileSync(join(dataDir, 'ca.pem'), 'utf8'), key: readFileSync(join(dataDir, 'ca-key.pem'), 'utf8') }, []).cert);
 });
+
+test('codice-recupero.txt spiega come riaccendere il server', () => {
+  createAuth(dataDir);
+  const text = readFileSync(join(dataDir, 'codice-recupero.txt'), 'utf8');
+  assert.match(text, /In caso di spegnimento del server/);
+});

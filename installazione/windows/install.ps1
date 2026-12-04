@@ -81,8 +81,10 @@ function Register-Server {
     -Argument "--headless `"$NodePath`" `"$serverPath`"" -WorkingDirectory $root
   $trigger = New-ScheduledTaskTrigger -AtLogOn -User $UserName
   $principal = New-ScheduledTaskPrincipal -UserId $UserName -LogonType Interactive -RunLevel Limited
+  # Se il server si ferma per un errore, Windows lo riavvia dopo un minuto (fino a 999 volte).
   $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) `
-    -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+    -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+    -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
   Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger `
     -Principal $principal -Settings $settings -Force | Out-Null
 }

@@ -64,7 +64,8 @@ async function api(path, options) {
   return { status: res.status, data };
 }
 
-const NO_REPLY = 'Il PC non risponde. Controlla che sia acceso e sulla stessa rete Wi-Fi.';
+// Il telefono non può sapere se il PC è spento, se Remote PC si è fermato o se la rete è diversa: elenca le tre cause.
+const NO_REPLY = 'Il PC non risponde. Controlla che il PC sia acceso, che Remote PC sia avviato (il comando è in codice-recupero.txt) e che telefono e PC siano sulla stessa rete.';
 
 // Etichette dei tasti che cambiano con il sistema del PC (Mac usa Cmd al posto di Ctrl).
 const OS_KEY = {
