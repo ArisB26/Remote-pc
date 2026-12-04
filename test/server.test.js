@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 // Obbligatorio: senza, i test chiuderebbero finestre e spegnerebbero il PC.
@@ -64,7 +64,7 @@ test('abbinamento: il PIN giusto dà un token valido, salvato solo come hash', a
   assert.ok(!saved.includes(body.token));
 
   const response = await request('GET', '/api/status', { token: body.token });
-  assert.deepEqual(response, { status: 200, body: { name: 'Remote PC' } });
+  assert.deepEqual(response, { status: 200, body: { name: hostname() } });
 });
 
 test('il token e il PIN restano validi dopo un riavvio', async () => {
