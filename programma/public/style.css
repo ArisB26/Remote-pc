@@ -2,14 +2,16 @@
 
 :root {
   /* Stile «vetro»: sfondo con sfumature e tasti semitrasparenti. */
-  --bg: #f3f0ff;
-  --bg-glow-1: #b9a6ff;
-  --bg-glow-2: #ffb3d1;
-  --fg: #1d1838;
-  --card: rgba(255, 255, 255, 0.55);
-  --card-2: rgba(255, 255, 255, 0.35);
-  --border: rgba(90, 70, 180, 0.18);
-  --shadow: 0 6px 18px rgba(80, 50, 160, 0.12);
+  /* Tema chiaro «crepuscolo»: fondo lilla con sfumature, tasti di vetro. */
+  --bg: #d9d0f7;
+  --bg-base: linear-gradient(180deg, #cfc3f5, #e9d6ee);
+  --bg-glow-1: #9d7bff;
+  --bg-glow-2: #f58bbd;
+  --fg: #1a1238;
+  --card: rgba(255, 255, 255, 0.38);
+  --card-2: rgba(255, 255, 255, 0.22);
+  --border: rgba(255, 255, 255, 0.55);
+  --shadow: 0 10px 28px rgba(60, 30, 140, 0.22);
   --accent: #7c5cff;
   --accent-2: #b06bff;
   --accent-fg: #ffffff;
@@ -17,8 +19,8 @@
   --danger-2: #ff7a8f;
   --danger-fg: #ffffff;
   --ok: #2fb47a;
-  --muted: #6b6390;
-  --title: #6a4fe0;
+  --muted: #4c4178;
+  --title: #3d2a9e;
 
   --gap: 10px;
   --tile: 64px;
@@ -29,6 +31,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0b0820;
+    --bg-base: #0b0820;
     --bg-glow-1: #4b2bd1;
     --bg-glow-2: #d1307a;
     --fg: #f2f0ff;
@@ -49,7 +52,7 @@ body {
   background:
     radial-gradient(800px 500px at 10% -10%, var(--bg-glow-1) 0, transparent 60%),
     radial-gradient(700px 500px at 110% 30%, var(--bg-glow-2) 0, transparent 55%),
-    var(--bg);
+    var(--bg-base);
   background-attachment: fixed;
   color: var(--fg);
   font: 17px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
