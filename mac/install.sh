@@ -18,6 +18,9 @@ if ! "$NODE" -e 'const [a,b]=process.versions.node.split(".").map(Number);proces
   exit 1
 fi
 
+# Nome mostrato in alto nell'app: lo sceglie chi installa.
+"$NODE" "$ROOT/lib/set-name.js"
+
 mkdir -p "$HOME/Library/LaunchAgents" "$ROOT/data"
 
 # Ferma l'eventuale versione già attiva.

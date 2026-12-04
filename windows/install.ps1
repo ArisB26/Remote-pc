@@ -126,6 +126,9 @@ $exitCode = 0
 try {
   if (-not $NodePath) { $NodePath = Find-Node }
 
+  # Nome mostrato in alto nell'app: lo sceglie chi installa.
+  if (-not $Elevated) { & $NodePath (Join-Path $root 'lib\set-name.js') }
+
   if (-not (Test-Administrator)) {
     Write-Host 'Servono i permessi di amministratore: conferma nella finestra di Windows.'
     $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -UserName `"$UserName`" -NodePath `"$NodePath`" -Elevated"

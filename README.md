@@ -88,6 +88,10 @@ Remote PC parte da solo a ogni accesso (servizio utente systemd).
    - Linux: `bash install.sh` (cartella `linux`)
 4. Sul telefono chiudi del tutto l'app e riaprila, poi inserisci il nuovo PIN.
 
+## Nome in alto nell'app
+
+Durante l'installazione lo script chiede il **nome da mostrare in alto** nell'app (es. «PC di Mario»). Per cambiarlo, rilancia lo script di installazione e scrivi il nuovo nome, oppure modifica `"name"` in `data/config.json` e riavvia Remote PC.
+
 ## Codice di recupero e indirizzo
 
 Nel file `data/codice-recupero.txt`, visibile solo sul computer, trovi:

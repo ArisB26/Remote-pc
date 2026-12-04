@@ -3,7 +3,6 @@ import http from 'node:http';
 import https from 'node:https';
 import net from 'node:net';
 const { BlockList, isIPv4 } = net;
-import { hostname } from 'node:os';
 import { join } from 'node:path';
 import { createAuth } from './lib/auth.js';
 import { hasCommand, PLATFORM, runCommand, typeText } from './lib/commands.js';
@@ -122,7 +121,7 @@ async function handle(req, res, auth) {
   if (!auth.isAuthorized(req.headers.authorization)) {
     throw new HttpError(401, 'Telefono non abbinato');
   }
-  if (isStatus) return sendJson(res, 200, { name: hostname() });
+  if (isStatus) return sendJson(res, 200, { name: auth.name });
 
   if (isMouse) {
     let data;

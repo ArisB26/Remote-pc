@@ -27,6 +27,9 @@ if [ "${XDG_SESSION_TYPE:-}" = "wayland" ]; then
   echo "  (alla schermata di accesso scegli ad esempio «Ubuntu su Xorg»)."
 fi
 
+# Nome mostrato in alto nell'app: lo sceglie chi installa.
+"$NODE" "$ROOT/lib/set-name.js"
+
 mkdir -p "$UNIT_DIR" "$ROOT/data"
 
 cat > "$UNIT_DIR/$SERVICE.service" <<EOF

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { hostname, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 // Obbligatorio: senza, i test chiuderebbero finestre e spegnerebbero il PC.
@@ -64,7 +64,7 @@ test('abbinamento: il PIN giusto dà un token valido, salvato solo come hash', a
   assert.ok(!saved.includes(body.token));
 
   const response = await request('GET', '/api/status', { token: body.token });
-  assert.deepEqual(response, { status: 200, body: { name: hostname() } });
+  assert.deepEqual(response, { status: 200, body: { name: 'Remote PC' } });
 });
 
 test('il token e il PIN restano validi dopo un riavvio', async () => {
@@ -167,4 +167,11 @@ test('una configurazione danneggiata dà un errore chiaro e non viene sovrascrit
     assert.throws(() => createAuth(dataDir), /Configurazione non valida/);
     assert.equal(readFileSync(file, 'utf8'), content);
   }
+});
+
+test('il nome in alto è quello scelto da chi installa', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'remote-pc-name-'));
+  writeFileSync(join(dir, 'config.json'), JSON.stringify({ pin: '0000', tokenHashes: [], name: 'PC di Mario' }));
+  assert.equal(createAuth(dir).name, 'PC di Mario');
+  rmSync(dir, { recursive: true, force: true });
 });
