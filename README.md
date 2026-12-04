@@ -177,11 +177,14 @@ Si installa **una volta sola**: resta valido anche quando cambia l'indirizzo del
 
 > **Avevi installato il certificato con una versione precedente?** Quel vecchio certificato era valido per qualsiasi sito, quindi va tolto: su iPhone Impostazioni → Generali → VPN e gestione dispositivi → profilo «Remote PC» → Rimuovi; su Android Impostazioni → Sicurezza → Crittografia e credenziali → Credenziali attendibili → Utente → «Remote PC» → Rimuovi. Poi installa quello nuovo come spiegato sopra.
 
-Quando esci dall'app (Home, cambio app, schermo spento) o premi **Esci** in alto, il PIN viene richiesto di nuovo e l'accesso viene cancellato anche dal computer. In alto nei comandi ci sono tre schermate, che si aprono senza dover rimettere il PIN:
+Quando esci dall'app (Home, cambio app, schermo spento) o premi **Esci** in alto, il PIN viene richiesto di nuovo e l'accesso viene cancellato anche dal computer. In alto nei comandi ci sono quattro schermate, che si aprono senza dover rimettere il PIN:
 
 - **Tastiera**: un campo a schermo intero; ogni lettera arriva subito sulla finestra attiva. **← Esci dalla tastiera** riporta ai comandi.
 - **Mouse**: trascina il dito nel riquadro per spostare il cursore; sopra ci sono **Click sinistro** e **Click destro**; con due dita scorri le pagine.
 - **Numeri**: tastierino 1–9 e 0, virgola, punto, ⌫ e Invio.
+- **Schermo del PC**: vedi lo schermo del computer, aggiornato di continuo (quanto più velocemente il PC riesce, di solito alcune immagini al secondo). Con più monitor, in alto trovi **Schermo 1**, **Schermo 2**…; ★ indica il principale. Allarga con due dita per ingrandire. Con l'interruttore **Tocca per cliccare** acceso, un tocco sull'immagine fa un click nello stesso punto del PC. L'immagine viene catturata solo mentre questa schermata è aperta; con il PC bloccato Windows non la mostra.
+  - **Mac**: consenti `node` in **Impostazioni di Sistema → Privacy e sicurezza → Registrazione schermo**.
+  - **Linux**: serve X11 con `xrandr` e ImageMagick (`sudo apt install imagemagick`).
 
 Dopo 5 PIN sbagliati **quel telefono** (quell'indirizzo) viene bloccato per 15 minuti; ogni altra serie di 5 errori raddoppia l'attesa (30 minuti, 1 ora…, al massimo 24 ore). Gli altri telefoni non vengono bloccati, così nessuno può chiuderti fuori sbagliando il PIN apposta. Con più di 50 errori in un'ora da tutta la rete, l'abbinamento con il PIN si ferma per tutti fino allo scadere dell'ora. Il blocco resta anche se riavvii Remote PC.
 

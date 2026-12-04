@@ -381,3 +381,57 @@ test('codice-recupero.txt spiega come riaccendere il server', () => {
   const text = readFileSync(join(dataDir, 'codice-recupero.txt'), 'utf8');
   assert.match(text, /In caso di spegnimento del server/);
 });
+
+// ---------- Schermo del PC ----------
+
+test('schermo: elenco dei monitor e immagini solo con il telefono abbinato', () => withServer(async ({ auth, request }) => {
+  assert.equal((await request('GET', '/api/screens')).status, 401);
+  assert.equal((await request('GET', '/api/screen?id=0')).status, 401);
+  const { body } = await request('POST', '/api/pair', { body: JSON.stringify({ pin: auth.pin }) });
+  const list = await request('GET', '/api/screens', { token: body.token });
+  assert.equal(list.status, 200);
+  assert.equal(list.body.screens.length, 2);
+  // Non serve dare al telefono la posizione dei monitor, solo misure e numero.
+  assert.deepEqual(Object.keys(list.body.screens[0]).sort(), ['height', 'id', 'primary', 'width']);
+}));
+
+test('schermo: l\'immagine è un JPEG, monitor inesistenti o non validi rifiutati', async () => {
+  const auth = createAuth(dataDir);
+  const server = createServer(auth);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const token = auth.pair(auth.pin, '127.0.0.1');
+    const get = (id) => fetch(`${base}/api/screen?id=${id}`, { headers: { Authorization: bearer(token) } });
+    const ok = await get(0);
+    assert.equal(ok.status, 200);
+    assert.equal(ok.headers.get('content-type'), 'image/jpeg');
+    assert.equal(ok.headers.get('cache-control'), 'no-store');
+    const bytes = Buffer.from(await ok.arrayBuffer());
+    assert.deepEqual([...bytes.subarray(0, 2)], [0xff, 0xd8]);
+    assert.equal((await get(5)).status, 404);
+    for (const bad of ['-1', '1.5', 'abc', '99999']) assert.ok([400, 404].includes((await get(bad)).status), bad);
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('schermo: «Tocca per cliccare» clicca nel punto giusto del monitor', () => withServer(async ({ auth, request }) => {
+  const log = [];
+  const original = console.log;
+  console.log = (line) => log.push(String(line));
+  try {
+    const { body } = await request('POST', '/api/pair', { body: JSON.stringify({ pin: auth.pin }) });
+    const click = (data) => request('POST', '/api/mouse', { token: body.token, body: JSON.stringify({ action: 'click-at', ...data }) });
+    // Secondo monitor (1280×1024 a destra del primo), punto centrale.
+    assert.equal((await click({ screen: 1, x: 0.5, y: 0.5 })).status, 200);
+    assert.ok(log.includes('[dry run] mouse: A 2560 512'), log.join('\n'));
+    assert.ok(log.includes('[dry run] mouse: L'));
+    for (const bad of [{ screen: 0, x: 2, y: 0 }, { screen: 0, x: '0.5', y: 0.5 }, { screen: 7, x: 0, y: 0 }, { screen: 'a', x: 0, y: 0 }]) {
+      assert.equal((await click(bad)).status, 400, JSON.stringify(bad));
+    }
+  } finally {
+    console.log = original;
+  }
+}));

@@ -9,6 +9,7 @@ import { createAuth, DEFAULT_PIN } from './lib/auth.js';
 import { hasCommand, PLATFORM, runCommand, typeText } from './lib/commands.js';
 import { loadCertificate } from './lib/cert.js';
 import { mouseAction } from './lib/mouse.js';
+import { captureScreen, listScreens } from './lib/screen.js';
 import { localIPs, PORT } from './lib/network.js';
 
 const MAX_BODY_BYTES = 1024;
@@ -94,7 +95,7 @@ async function sendStatic(res, [name, contentType]) {
     'Cache-Control': 'no-cache',
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
-    'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'",
+    'Content-Security-Policy': "default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'",
     'Referrer-Policy': 'no-referrer',
   });
   res.end(content);
@@ -182,7 +183,9 @@ async function handle(req, res, auth) {
   const isMouse = req.method === 'POST' && path === '/api/mouse';
   const isLogout = req.method === 'POST' && path === '/api/logout';
   const isPin = req.method === 'POST' && path === '/api/pin';
-  if (!isStatus && !isCommand && !isType && !isMouse && !isLogout && !isPin) {
+  const isScreens = req.method === 'GET' && path === '/api/screens';
+  const isScreen = req.method === 'GET' && path === '/api/screen';
+  if (!isStatus && !isCommand && !isType && !isMouse && !isLogout && !isPin && !isScreens && !isScreen) {
     throw new HttpError(404, 'Pagina non trovata');
   }
 
@@ -190,6 +193,31 @@ async function handle(req, res, auth) {
     throw new HttpError(401, 'Telefono non abbinato');
   }
   if (isStatus) return sendJson(res, 200, { name: auth.name, wayland: WAYLAND, platform: PLATFORM });
+
+  // Schermo: elenco dei monitor e immagine di uno di essi. Solo con il telefono abbinato.
+  if (isScreens) {
+    try {
+      const screens = await listScreens();
+      return sendJson(res, 200, { screens: screens.map(({ id, width, height, primary }) => ({ id, width, height, primary })) });
+    } catch (error) {
+      console.error(error.message);
+      throw new HttpError(500, 'Impossibile leggere i monitor del PC');
+    }
+  }
+  if (isScreen) {
+    const id = Number(new URL(req.url, 'http://x').searchParams.get('id'));
+    if (!Number.isInteger(id) || id < 0) throw new HttpError(400, 'Monitor non valido');
+    let image;
+    try {
+      image = await captureScreen(id);
+    } catch (error) {
+      if (/non valid/.test(error.message)) throw new HttpError(404, 'Monitor non trovato');
+      console.error(error.message);
+      throw new HttpError(503, 'Schermo non disponibile: il PC potrebbe essere bloccato');
+    }
+    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+    return res.end(image);
+  }
 
   if (isLogout) {
     auth.logout(req.headers.authorization);

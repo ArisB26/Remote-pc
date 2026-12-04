@@ -1,6 +1,7 @@
 import { execFile, spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { PLATFORM } from './commands.js';
+import { getScreen } from './screen.js';
 
 // Mouse: movimento relativo, click sinistro/destro e rotellina.
 // Si accettano solo numeri interi e azioni fisse: niente testo dal telefono finisce in uno script.
@@ -17,8 +18,11 @@ public static class RemoteMouse {
   [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, int d, UIntPtr e);
+  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
 }
 "@
+# Coordinate in pixel reali, le stesse usate per catturare lo schermo (anche con lo zoom di Windows).
+[void][RemoteMouse]::SetProcessDPIAware()
 while (($line = [Console]::In.ReadLine()) -ne $null) {
   $p = $line.Split(' ')
   switch ($p[0]) {
@@ -27,6 +31,7 @@ while (($line = [Console]::In.ReadLine()) -ne $null) {
       [void][RemoteMouse]::GetCursorPos([ref]$c)
       [void][RemoteMouse]::SetCursorPos($c.X + [int]$p[1], $c.Y + [int]$p[2])
     }
+    'A' { [void][RemoteMouse]::SetCursorPos([int]$p[1], [int]$p[2]) }
     'L' { [RemoteMouse]::mouse_event(0x02, 0, 0, 0, [UIntPtr]::Zero); [RemoteMouse]::mouse_event(0x04, 0, 0, 0, [UIntPtr]::Zero) }
     'R' { [RemoteMouse]::mouse_event(0x08, 0, 0, 0, [UIntPtr]::Zero); [RemoteMouse]::mouse_event(0x10, 0, 0, 0, [UIntPtr]::Zero) }
     'W' { [RemoteMouse]::mouse_event(0x0800, 0, 0, [int]$p[1], [UIntPtr]::Zero) }
@@ -90,6 +95,9 @@ function handle(p) {
     case 'M':
       post($.kCGEventMouseMoved, $.CGPointMake(at.x + Number(p[1]), at.y + Number(p[2])), $.kCGMouseButtonLeft);
       break;
+    case 'A':
+      post($.kCGEventMouseMoved, $.CGPointMake(Number(p[1]), Number(p[2])), $.kCGMouseButtonLeft);
+      break;
     case 'L':
       post($.kCGEventLeftMouseDown, at, $.kCGMouseButtonLeft);
       post($.kCGEventLeftMouseUp, at, $.kCGMouseButtonLeft);
@@ -125,6 +133,7 @@ const macSend = lineProcess('Mouse (Mac)', () =>
 // Un processo per comando; i movimenti che arrivano mentre uno è in corso vengono sommati
 // e inviati insieme, così il cursore non resta indietro rispetto al dito.
 function linuxRun(action, a, b) {
+  if (action === 'A') return runFile('xdotool', ['mousemove', '--', String(a), String(b)]);
   if (action === 'M') return runFile('xdotool', ['mousemove_relative', '--', String(a), String(b)]);
   if (action === 'L') return runFile('xdotool', ['click', '1']);
   if (action === 'R') return runFile('xdotool', ['click', '3']);
@@ -167,7 +176,7 @@ function runFile(file, args) {
 
 async function send(action, a = 0, b = 0) {
   if (process.env.PC_REMOTE_DRY_RUN) {
-    console.log(`[dry run] mouse: ${[action, ...(action === 'M' ? [a, b] : action === 'W' ? [a] : [])].join(' ')}`);
+    console.log(`[dry run] mouse: ${[action, ...(action === 'M' || action === 'A' ? [a, b] : action === 'W' ? [a] : [])].join(' ')}`);
     return;
   }
   if (PLATFORM === 'win32') return windowsSend([action, a, b].join(' '));
@@ -175,6 +184,11 @@ async function send(action, a = 0, b = 0) {
   if (PLATFORM === 'darwin') return macSend([action, action === 'W' ? Math.round(a / 40) || Math.sign(a) : a, b].join(' '));
   if (PLATFORM === 'linux') return linuxSend(action, a, b);
   throw new Error(`Sistema non supportato: ${PLATFORM}`);
+}
+
+function fraction(value) {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1) throw new Error('Posizione non valida');
+  return value;
 }
 
 function step(value) {
@@ -192,6 +206,16 @@ export async function mouseAction(data) {
       const dy = step(data.dy);
       if (dx || dy) await send('M', dx, dy);
       return;
+    }
+    // Tocco sull'immagine dello schermo: x e y vanno da 0 a 1 dentro il monitor indicato.
+    case 'click-at': {
+      const screen = await getScreen(data.screen).catch(() => { throw new Error('Monitor non valido'); });
+      const fx = fraction(data.x);
+      const fy = fraction(data.y);
+      const x = Math.round(screen.x + fx * (screen.width - 1));
+      const y = Math.round(screen.y + fy * (screen.height - 1));
+      await send('A', x, y);
+      return send(data.button === 'right' ? 'R' : 'L');
     }
     case 'left': return send('L');
     case 'right': return send('R');

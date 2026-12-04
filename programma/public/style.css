@@ -353,3 +353,82 @@ input {
   main { max-width: 680px; }
   :root { --tile: 48px; }
 }
+
+/* ---------- Schermo del PC ---------- */
+.btn.screen-open { grid-column: 1 / -1; flex-direction: row; gap: 10px; }
+.screen-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gap); }
+.screen-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.screen-tabs:empty { display: none; }
+.tab {
+  min-height: 38px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--fg);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.tab.active { color: var(--accent-fg); background: linear-gradient(180deg, var(--accent-2), var(--accent)); border-color: transparent; }
+
+/* Interruttore «Tocca per cliccare». */
+.switch { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 0 auto; font-size: 0.9rem; font-weight: 600; color: var(--fg); cursor: pointer; }
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.switch-track {
+  position: relative;
+  width: 46px;
+  height: 28px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  transition: background 0.2s ease;
+}
+.switch-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--fg);
+  opacity: 0.85;
+  transition: transform 0.2s ease;
+}
+.switch input:checked + .switch-track { background: linear-gradient(180deg, var(--accent-2), var(--accent)); border-color: transparent; }
+.switch input:checked + .switch-track::after { transform: translateX(18px); background: #fff; opacity: 1; }
+.switch input:focus-visible + .switch-track { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.screen-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+#screen-img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
+#screen-img:not([src]) { display: none; }
+#screen-wait { position: absolute; margin: 0; padding: 16px; text-align: center; color: #fff; font-weight: 600; }
+.screen-hint { margin: 0; text-align: center; font-size: 0.85rem; }
+.tap-dot {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+  pointer-events: none;
+  animation: tap 0.5s ease-out forwards;
+}
+@keyframes tap { to { transform: scale(1.8); opacity: 0; } }

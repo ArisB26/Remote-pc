@@ -31,6 +31,7 @@ function showPairing() {
   $('num-view').hidden = true;
   $('kbd-view').hidden = true;
   $('pin-view').hidden = true;
+  stopScreen();
   $('logout').hidden = true;
   pairView.hidden = false;
   titleEl.textContent = 'PC Remote';
@@ -44,6 +45,7 @@ function showMain(name) {
   $('mouse-view').hidden = true;
   $('num-view').hidden = true;
   $('pin-view').hidden = true;
+  stopScreen();
   $('logout').hidden = false;
   titleEl.textContent = name || 'PC Remote';
 }
@@ -305,6 +307,112 @@ function openMode(id) {
 document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => showMain(titleEl.textContent)));
 $('mouse-open').addEventListener('click', () => openMode('mouse-view'));
 $('num-open').addEventListener('click', () => openMode('num-view'));
+$('screen-open').addEventListener('click', () => {
+  openMode('screen-view');
+  startScreen();
+});
+
+// --- Schermo del PC ---
+// Una nuova immagine viene chiesta appena arriva la precedente: va veloce quanto il PC riesce.
+// Si ferma quando si esce dalla schermata o dall'app, così non consuma rete in sottofondo.
+const screenImg = $('screen-img');
+let screenOn = false;
+let screenId = 0;
+let screenUrl = null;
+let screenRun = 0;
+const MIN_FRAME_MS = 100;
+
+function stopScreen() {
+  screenOn = false;
+  screenRun += 1;
+  $('screen-view').hidden = true;
+}
+
+async function startScreen() {
+  screenOn = true;
+  const run = ++screenRun;
+  $('screen-wait').hidden = false;
+  $('screen-wait').textContent = 'Caricamento dello schermo…';
+  // Linguette dei monitor (solo se ce n'è più di uno).
+  try {
+    const { status, data } = await api('/api/screens');
+    if (status === 401) return resetToPairing();
+    const tabs = $('screen-tabs');
+    tabs.innerHTML = '';
+    const screens = status === 200 ? data.screens : [];
+    if (screenId >= screens.length) screenId = 0;
+    if (screens.length > 1) {
+      screens.forEach((screen, i) => {
+        const tab = document.createElement('button');
+        tab.type = 'button';
+        tab.className = 'tab' + (i === screenId ? ' active' : '');
+        tab.textContent = `Schermo ${i + 1}` + (screen.primary ? ' ★' : '');
+        tab.addEventListener('click', () => {
+          screenId = i;
+          tabs.querySelectorAll('.tab').forEach((t, j) => t.classList.toggle('active', j === i));
+        });
+        tabs.append(tab);
+      });
+    }
+  } catch {
+    showMessage(NO_REPLY, 'error');
+  }
+  while (screenOn && run === screenRun && !document.hidden) {
+    const started = Date.now();
+    try {
+      const token = localStorage.getItem(TOKEN_KEY);
+      const res = await fetch('/api/screen?id=' + screenId, {
+        headers: { Authorization: 'Bearer ' + token },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(API_TIMEOUT_MS),
+      });
+      if (res.status === 401) return resetToPairing();
+      if (!res.ok) {
+        let error = 'Schermo non disponibile.';
+        try { error = (await res.json()).error || error; } catch { /* corpo non JSON */ }
+        $('screen-wait').textContent = error;
+        $('screen-wait').hidden = false;
+        await new Promise((r) => setTimeout(r, 2000));
+        continue;
+      }
+      const blob = await res.blob();
+      if (run !== screenRun) return;
+      const url = URL.createObjectURL(blob);
+      screenImg.src = url;
+      if (screenUrl) URL.revokeObjectURL(screenUrl);
+      screenUrl = url;
+      $('screen-wait').hidden = true;
+    } catch {
+      $('screen-wait').textContent = NO_REPLY;
+      $('screen-wait').hidden = false;
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    const wait = MIN_FRAME_MS - (Date.now() - started);
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  }
+}
+
+// Con «Tocca per cliccare» acceso, un tocco sull'immagine clicca nello stesso punto del PC.
+screenImg.addEventListener('click', (e) => {
+  if (!$('screen-click').checked) return;
+  const box = screenImg.getBoundingClientRect();
+  const x = (e.clientX - box.left) / box.width;
+  const y = (e.clientY - box.top) / box.height;
+  if (x < 0 || x > 1 || y < 0 || y > 1) return;
+  post('/api/mouse', { action: 'click-at', screen: screenId, x, y });
+  // Piccolo segno dove si è toccato.
+  const dot = document.createElement('span');
+  dot.className = 'tap-dot';
+  dot.style.left = (e.clientX - $('screen-box').getBoundingClientRect().left) + 'px';
+  dot.style.top = (e.clientY - $('screen-box').getBoundingClientRect().top) + 'px';
+  $('screen-box').append(dot);
+  setTimeout(() => dot.remove(), 500);
+});
+$('screen-click').addEventListener('change', () => {
+  $('screen-hint').textContent = $('screen-click').checked
+    ? 'Tocca un punto dell\'immagine: il PC clicca lì.'
+    : 'Allarga con due dita per ingrandire.';
+});
 $('pin-open').addEventListener('click', () => {
   openMode('pin-view');
   $('pin-current').focus();

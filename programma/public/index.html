@@ -39,6 +39,7 @@
           <button class="btn primary" id="kbd-open" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M9 10h.01M12 10h.01M15 10h.01M18 10h.01M6 13h.01M18 13h.01M8 15h8"/></svg>Tastiera</button>
           <button class="btn primary" id="mouse-open" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 7v3"/></svg>Mouse</button>
           <button class="btn primary" id="num-open" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 7 20M17 4l-2 16M4.5 9h15M3.5 15h15"/></svg>Numeri</button>
+          <button class="btn primary wide screen-open" id="screen-open" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Schermo del PC</button>
         </div>
       </div>
 
@@ -88,6 +89,15 @@
       </div>
 
       <button class="link-btn" id="pin-open" type="button">Cambia PIN</button>
+    </section>
+    <section id="screen-view" class="mode-view" hidden>
+      <button class="btn back" data-back type="button">← Torna ai comandi</button>
+      <div class="screen-bar">
+        <div id="screen-tabs" class="screen-tabs"></div>
+        <label class="switch"><input type="checkbox" id="screen-click"><span class="switch-track"></span>Tocca per cliccare</label>
+      </div>
+      <div id="screen-box" class="screen-box"><img id="screen-img" alt="Schermo del PC"><p id="screen-wait">Caricamento dello schermo…</p></div>
+      <p class="hint screen-hint" id="screen-hint">Allarga con due dita per ingrandire.</p>
     </section>
     <section id="pin-view" class="mode-view" hidden>
       <button class="btn back" data-back type="button">← Torna ai comandi</button>
