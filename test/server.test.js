@@ -3,12 +3,14 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
-import { createAuth } from '../lib/auth.js';
-import { hasCommand, runCommand } from '../lib/commands.js';
-import { createServer, isPrivateAddress } from '../server.js';
-
 // Obbligatorio: senza, i test chiuderebbero finestre e spegnerebbero il PC.
 process.env.PC_REMOTE_DRY_RUN = '1';
+// Questi test verificano i comandi di Windows, su qualunque sistema girino.
+process.env.PC_REMOTE_PLATFORM = 'win32';
+
+const { createAuth } = await import('../lib/auth.js');
+const { hasCommand, runCommand } = await import('../lib/commands.js');
+const { createServer, isPrivateAddress } = await import('../server.js');
 
 let dataDir;
 let auth;

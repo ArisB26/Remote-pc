@@ -1,10 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import http from 'node:http';
-import { BlockList, isIPv4 } from 'node:net';
+import https from 'node:https';
+import net from 'node:net';
+const { BlockList, isIPv4 } = net;
 import { hostname } from 'node:os';
 import { join } from 'node:path';
 import { createAuth } from './lib/auth.js';
-import { hasCommand, runCommand, typeText } from './lib/commands.js';
+import { hasCommand, PLATFORM, runCommand, typeText } from './lib/commands.js';
+import { loadCertificate } from './lib/cert.js';
+import { localIPs, PORT } from './lib/network.js';
 
 const MAX_BODY_BYTES = 1024;
 const COMMANDS_PATH = '/api/commands/';
@@ -91,6 +95,15 @@ async function handle(req, res, auth) {
     return sendStatic(res, staticFiles[path]);
   }
 
+  // Certificato pubblico, da installare sul telefono per togliere l'avviso del browser (facoltativo).
+  if (req.method === 'GET' && path === '/certificato.crt' && certificate) {
+    res.writeHead(200, {
+      'Content-Type': 'application/x-x509-ca-cert',
+      'Content-Disposition': 'attachment; filename="RemotePC.crt"',
+    });
+    return res.end(certificate.cert);
+  }
+
   if (req.method === 'POST' && path === '/api/pair') {
     const pin = await readPin(req);
     if (auth.isBlocked()) throw new HttpError(429, 'Troppi tentativi: riprova tra 15 minuti');
@@ -135,27 +148,74 @@ async function handle(req, res, auth) {
   sendJson(res, 200, { ok: true });
 }
 
-export function createServer(auth) {
-  return http.createServer(async (req, res) => {
+let certificate = null;
+
+function handler(auth) {
+  return async (req, res) => {
     try {
       await handle(req, res, auth);
     } catch (error) {
       if (!(error instanceof HttpError)) console.error(error);
       sendJson(res, error.status ?? 500, { error: error.status ? error.message : 'Errore interno del PC' });
     }
+  };
+}
+
+// Server HTTP semplice (usato dai test).
+export function createServer(auth) {
+  return http.createServer(handler(auth));
+}
+
+// Server HTTPS sulla porta indicata. Chi apre per errore http:// sulla stessa porta
+// viene reindirizzato a https://.
+export function createSecureServer(auth, tls) {
+  certificate = tls;
+  const secure = https.createServer({ cert: tls.cert, key: tls.key }, handler(auth));
+  const redirect = http.createServer((req, res) => {
+    if (!isPrivateAddress(req.socket.remoteAddress)) {
+      res.writeHead(403);
+      return res.end();
+    }
+    const host = (req.headers.host || '').replace(/[^\w.:\-\[\]]/g, '');
+    res.writeHead(301, { Location: `https://${host}${req.url.startsWith('/') ? req.url : '/'}` });
+    res.end();
   });
+  const server = net.createServer((socket) => {
+    socket.once('data', (first) => {
+      socket.pause();
+      socket.unshift(first);
+      // 0x16 = inizio di una connessione TLS (HTTPS).
+      (first[0] === 0x16 ? secure : redirect).emit('connection', socket);
+      process.nextTick(() => socket.resume());
+    });
+    socket.on('error', () => socket.destroy());
+  });
+  server.updateCertificate = (next) => {
+    certificate = next;
+    secure.setSecureContext({ cert: next.cert, key: next.key });
+  };
+  return server;
 }
 
 if (import.meta.main) {
-  const port = Number(process.env.PC_REMOTE_PORT) || 8790;
-  const auth = createAuth(process.env.PC_REMOTE_DATA || join(import.meta.dirname, 'data'));
-  const server = createServer(auth);
+  const dataDir = process.env.PC_REMOTE_DATA || join(import.meta.dirname, 'data');
+  const auth = createAuth(dataDir);
+  const server = createSecureServer(auth, loadCertificate(dataDir, localIPs()));
+  // Se l'indirizzo del PC cambia, il certificato viene rifatto per includerlo.
+  setInterval(() => {
+    const next = loadCertificate(dataDir, localIPs());
+    if (next.created) server.updateCertificate(next);
+  }, 30_000).unref();
   server.on('error', (error) => {
-    console.error(error.code === 'EADDRINUSE' ? `La porta ${port} è già in uso.` : error);
+    console.error(error.code === 'EADDRINUSE' ? `La porta ${PORT} è già in uso.` : error);
     process.exit(1);
   });
-  server.listen(port, '0.0.0.0', () => {
-    console.log(`PC Remote in ascolto sulla porta ${port}. PIN: ${auth.pin}`);
-    if (auth.pin === '0000') console.warn('ATTENZIONE: stai usando il PIN predefinito 0000. Cambialo in data\\config.json (vedi README).');
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`Remote PC in ascolto (HTTPS) sulla porta ${PORT}. PIN: ${auth.pin}`);
+    for (const ip of localIPs()) console.log(`  Indirizzo: https://${ip}:${PORT}`);
+    if (auth.pin === '0000') console.warn('ATTENZIONE: stai usando il PIN predefinito 0000. Cambialo in data/config.json (vedi README).');
+    if (PLATFORM === 'linux' && process.env.XDG_SESSION_TYPE === 'wayland') {
+      console.warn('ATTENZIONE: sessione Wayland. I tasti e la tastiera funzionano solo in una sessione X11 (vedi README).');
+    }
   });
 }

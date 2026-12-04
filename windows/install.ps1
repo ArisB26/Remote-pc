@@ -1,5 +1,5 @@
 ﻿#Requires -Version 5.1
-# Installa PC Remote: regola firewall e avvio automatico all'accesso. Si può rieseguire.
+# Installa Remote PC: regola firewall e avvio automatico all'accesso. Si può rieseguire.
 # I parametri servono solo allo script stesso, quando si riavvia come amministratore.
 param(
   [string]$UserName = [Security.Principal.WindowsIdentity]::GetCurrent().Name,
@@ -9,11 +9,14 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# Cartella principale del progetto (questo script è in windows\).
+$root = Split-Path $PSScriptRoot -Parent
+
 $port = 8790
-$taskName = 'PC Remote'
-$ruleName = 'PCRemote'
-$serverPath = Join-Path $PSScriptRoot 'server.js'
-$configPath = Join-Path $PSScriptRoot 'data\config.json'
+$taskName = 'Remote PC'
+$ruleName = 'RemotePC'
+$serverPath = Join-Path $root 'server.js'
+$configPath = Join-Path $root 'data\config.json'
 $system32 = Join-Path $env:SystemRoot 'System32'
 
 function Test-Administrator {
@@ -66,13 +69,13 @@ function Assert-PortAvailable {
 
 function Set-FirewallRule {
   Remove-NetFirewallRule -Name $ruleName -ErrorAction SilentlyContinue
-  New-NetFirewallRule -Name $ruleName -DisplayName 'PC Remote' -Direction Inbound -Action Allow `
+  New-NetFirewallRule -Name $ruleName -DisplayName 'Remote PC' -Direction Inbound -Action Allow `
     -Protocol TCP -LocalPort $port -Profile Private -RemoteAddress LocalSubnet | Out-Null
 }
 
 function Register-Server {
   $action = New-ScheduledTaskAction -Execute (Join-Path $system32 'conhost.exe') `
-    -Argument "--headless `"$NodePath`" `"$serverPath`"" -WorkingDirectory $PSScriptRoot
+    -Argument "--headless `"$NodePath`" `"$serverPath`"" -WorkingDirectory $root
   $trigger = New-ScheduledTaskTrigger -AtLogOn -User $UserName
   $principal = New-ScheduledTaskPrincipal -UserId $UserName -LogonType Interactive -RunLevel Limited
   $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) `
@@ -87,7 +90,7 @@ function Wait-Server {
     $ids = @(Get-ServerProcess | ForEach-Object { $_.ProcessId })
     if (Get-PortListener | Where-Object { $_.OwningProcess -in $ids }) { return }
   }
-  throw "Il server non si è avviato. Per vedere l'errore apri un terminale in $PSScriptRoot ed esegui: node server.js"
+  throw "Il server non si è avviato. Per vedere l'errore apri un terminale in $root ed esegui: node server.js"
 }
 
 # Le regole di blocco vincono su quelle di consenso: vanno segnalate, non modificate.
@@ -109,7 +112,7 @@ function Show-Addresses {
       Where-Object IPAddress -notlike '169.254.*'
     foreach ($address in $addresses) {
       $found = $true
-      Write-Host "  Indirizzo: http://$($address.IPAddress):$port  ($($adapter.Name))" -ForegroundColor Green
+      Write-Host "  Indirizzo: https://$($address.IPAddress):$port  ($($adapter.Name))" -ForegroundColor Green
     }
     $network = Get-NetConnectionProfile -InterfaceIndex $adapter.ifIndex -ErrorAction SilentlyContinue
     if ($network.NetworkCategory -eq 'Public') {
@@ -139,10 +142,11 @@ try {
 
   $config = Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json
   Write-Host ''
-  Write-Host 'PC Remote è attivo. Dal telefono, sulla stessa rete Wi-Fi, apri:'
+  Write-Host 'Remote PC è attivo. Dal telefono, sulla stessa rete Wi-Fi, apri:'
   Show-Addresses
   Write-Host "  PIN: $($config.pin)" -ForegroundColor Green
   if ($config.pin -eq '0000') { Write-Host '  ATTENZIONE: PIN predefinito 0000. Cambialo subito (vedi README).' -ForegroundColor Yellow }
+  Write-Host '  Al primo accesso il browser avvisa che il certificato non è attendibile: è normale (vedi README).'
   Write-Host ''
   Show-BlockingRules
 } catch {

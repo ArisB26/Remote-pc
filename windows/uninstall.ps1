@@ -1,12 +1,13 @@
 ﻿#Requires -Version 5.1
-# Rimuove l'avvio automatico e la regola firewall di PC Remote. Si può rieseguire.
+# Rimuove l'avvio automatico e la regola firewall di Remote PC. Si può rieseguire.
 param([switch]$Elevated)
 
 $ErrorActionPreference = 'Stop'
 
-$taskName = 'PC Remote'
-$ruleName = 'PCRemote'
-$serverPath = Join-Path $PSScriptRoot 'server.js'
+$taskName = 'Remote PC'
+$ruleName = 'RemotePC'
+$root = Split-Path $PSScriptRoot -Parent
+$serverPath = Join-Path $root 'server.js'
 
 $exitCode = 0
 try {
@@ -33,8 +34,8 @@ try {
     Remove-NetFirewallRule -Name $ruleName
   }
 
-  Write-Host 'PC Remote è stato rimosso dall''avvio automatico e dal firewall.' -ForegroundColor Green
-  Write-Host "Per eliminare anche PIN e abbinamenti, cancella la cartella $PSScriptRoot."
+  Write-Host 'Remote PC è stato rimosso dall''avvio automatico e dal firewall.' -ForegroundColor Green
+  Write-Host "Per eliminare anche PIN e abbinamenti, cancella la cartella $root."
 } catch {
   Write-Host "Rimozione non riuscita. $($_.Exception.Message)" -ForegroundColor Red
   $exitCode = 1
