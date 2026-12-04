@@ -490,27 +490,52 @@ async function flushMouse() {
   sending = false;
 }
 
+// Scorrimento a due dita: si usa il punto medio delle dita e si inviano scatti interi
+// della rotellina (120), che funzionano in tutti i programmi.
+const SCROLL_SPEED = 6;
+let scrollAcc = 0;
+let twoFingers = false; // dopo uno scorrimento il cursore resta fermo finché non si alzano tutte le dita
+
+function centerY() {
+  let sum = 0;
+  for (const p of pointers.values()) sum += p.y;
+  return sum / pointers.size;
+}
+
 pad.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
   pad.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size >= 2) { twoFingers = true; scrollAcc = 0; }
 });
 pad.addEventListener('pointermove', (e) => {
   const last = pointers.get(e.pointerId);
   if (!last) return;
+  e.preventDefault();
+  const before = centerY();
   const dx = e.clientX - last.x;
   const dy = e.clientY - last.y;
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pointers.size >= 2) {
-    // Due dita: scorrimento (solo il primo dito conta, per non raddoppiare).
-    if (e.pointerId === pointers.keys().next().value) pendingScroll += -dy * 6;
-  } else {
+    // Il contenuto segue le dita (dita in su = pagina in giù), come sul telefono e sui touchpad.
+    scrollAcc += (centerY() - before) * SCROLL_SPEED;
+    const notches = Math.trunc(scrollAcc / 120);
+    if (notches) {
+      scrollAcc -= notches * 120;
+      pendingScroll += notches * 120;
+      flushMouse();
+    }
+  } else if (!twoFingers) {
     pendingX += dx * SPEED;
     pendingY += dy * SPEED;
+    flushMouse();
   }
-  flushMouse();
 });
 for (const type of ['pointerup', 'pointercancel']) {
-  pad.addEventListener(type, (e) => pointers.delete(e.pointerId));
+  pad.addEventListener(type, (e) => {
+    pointers.delete(e.pointerId);
+    if (pointers.size === 0) { twoFingers = false; scrollAcc = 0; }
+  });
 }
 $('click-left').addEventListener('click', () => post('/api/mouse', { action: 'left' }));
 $('click-right').addEventListener('click', () => post('/api/mouse', { action: 'right' }));
