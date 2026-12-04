@@ -298,7 +298,7 @@ export function createSecureServer(auth, tls) {
 // Avviato direttamente (node server.js), non importato dai test.
 // Non si usa import.meta.main per funzionare anche con Node 22.
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
-  const dataDir = process.env.PC_REMOTE_DATA || join(import.meta.dirname, 'data');
+  const dataDir = process.env.PC_REMOTE_DATA || join(import.meta.dirname, '..', 'data');
   const auth = createAuth(dataDir);
   const server = createSecureServer(auth, loadCertificate(dataDir, localIPs()));
   // Se l'indirizzo del PC cambia, il certificato viene rifatto per includerlo.

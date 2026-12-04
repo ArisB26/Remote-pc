@@ -2,7 +2,8 @@
 # Installa Remote PC su macOS: avvio automatico all'accesso (LaunchAgent). Si può rieseguire.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Cartella principale del progetto: due livelli sopra installazione/<sistema>.
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 LABEL="com.remotepc.server"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 PORT="${PC_REMOTE_PORT:-8790}"
@@ -19,7 +20,7 @@ if ! "$NODE" -e 'const [a,b]=process.versions.node.split(".").map(Number);proces
 fi
 
 # Nome mostrato in alto nell'app: lo sceglie chi installa.
-"$NODE" "$ROOT/lib/set-name.js"
+"$NODE" "$ROOT/programma/lib/set-name.js"
 
 mkdir -p "$HOME/Library/LaunchAgents" "$ROOT/data"
 
@@ -35,7 +36,7 @@ cat > "$PLIST" <<EOF
   <key>ProgramArguments</key>
   <array>
     <string>$NODE</string>
-    <string>$ROOT/server.js</string>
+    <string>$ROOT/programma/server.js</string>
   </array>
   <key>WorkingDirectory</key><string>$ROOT</string>
   <key>RunAtLoad</key><true/>
@@ -71,5 +72,5 @@ for _ in $(seq 1 15); do
   fi
 done
 
-echo "Il server non si è avviato. Guarda $ROOT/data/server.log oppure esegui: node \"$ROOT/server.js\"" >&2
+echo "Il server non si è avviato. Guarda $ROOT/data/server.log oppure esegui: node \"$ROOT/programma/server.js\"" >&2
 exit 1

@@ -9,8 +9,8 @@ function dryRun(platform, code) {
     encoding: 'utf8',
   });
 }
-const run = (id) => `const m = await import(${JSON.stringify(new URL('../lib/commands.js', import.meta.url).href)}); await m.runCommand(${JSON.stringify(id)});`;
-const type = (text, bs) => `const m = await import(${JSON.stringify(new URL('../lib/commands.js', import.meta.url).href)}); await m.typeText(${JSON.stringify(text)}, ${bs});`;
+const run = (id) => `const m = await import(${JSON.stringify(new URL('../programma/lib/commands.js', import.meta.url).href)}); await m.runCommand(${JSON.stringify(id)});`;
+const type = (text, bs) => `const m = await import(${JSON.stringify(new URL('../programma/lib/commands.js', import.meta.url).href)}); await m.typeText(${JSON.stringify(text)}, ${bs});`;
 
 const ids = ['esc', 'enter', 'space', 'left', 'right', 'up', 'down', 'vol-down', 'vol-up', 'mute', 'cut', 'copy', 'paste', 'undo', 'redo', 'alt-f4', 'lock', 'shutdown'];
 
@@ -40,7 +40,7 @@ test('macOS: il testo non entra nello script', () => {
   assert.doesNotMatch(out, /do shell script/);
 });
 
-const mouse = (body) => `const m = await import(${JSON.stringify(new URL('../lib/mouse.js', import.meta.url).href)}); await m.mouseAction(${JSON.stringify(body)});`;
+const mouse = (body) => `const m = await import(${JSON.stringify(new URL('../programma/lib/mouse.js', import.meta.url).href)}); await m.mouseAction(${JSON.stringify(body)});`;
 
 for (const platform of ['win32', 'darwin', 'linux']) {
   test(`${platform}: mouse (movimento, click, rotellina) e valori non validi`, () => {

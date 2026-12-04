@@ -87,12 +87,12 @@ export function loadConfig(file) {
 
 // Comandi per riavviare Remote PC, scritti in fondo a codice-recupero.txt.
 function restartCommands() {
-  const root = join(import.meta.dirname, '..');
+  const root = join(import.meta.dirname, '..', '..');
   if (PLATFORM === 'win32') {
-    return [`cd ${join(root, 'windows')}`, 'powershell -ExecutionPolicy Bypass -File .\\install.ps1'];
+    return [`cd ${join(root, 'installazione', 'windows')}`, 'powershell -ExecutionPolicy Bypass -File .\\install.ps1'];
   }
   const folder = PLATFORM === 'darwin' ? 'mac' : 'linux';
-  return [`cd "${join(root, folder)}"`, 'bash install.sh'];
+  return [`cd "${join(root, 'installazione', folder)}"`, 'bash install.sh'];
 }
 
 function saveConfig(file, config) {

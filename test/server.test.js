@@ -8,9 +8,9 @@ process.env.PC_REMOTE_DRY_RUN = '1';
 // Questi test verificano i comandi di Windows, su qualunque sistema girino.
 process.env.PC_REMOTE_PLATFORM = 'win32';
 
-const { createAuth } = await import('../lib/auth.js');
-const { hasCommand, runCommand } = await import('../lib/commands.js');
-const { createServer, isPrivateAddress } = await import('../server.js');
+const { createAuth } = await import('../programma/lib/auth.js');
+const { hasCommand, runCommand } = await import('../programma/lib/commands.js');
+const { createServer, isPrivateAddress } = await import('../programma/server.js');
 
 let dataDir;
 let auth;

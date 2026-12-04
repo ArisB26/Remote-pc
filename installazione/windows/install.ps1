@@ -10,12 +10,15 @@ param(
 $ErrorActionPreference = 'Stop'
 
 # Cartella principale del progetto (questo script è in windows\).
-$root = Split-Path $PSScriptRoot -Parent
+# Cartella principale del progetto: due livelli sopra installazione\windows.
+$root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 
 $port = 8790
 $taskName = 'Remote PC'
 $ruleName = 'RemotePC'
-$serverPath = Join-Path $root 'server.js'
+$serverPath = Join-Path $root 'programma\server.js'
+# Percorso delle versioni precedenti, con server.js nella cartella principale.
+$oldServerPath = Join-Path $root 'server.js'
 $configPath = Join-Path $root 'data\config.json'
 $system32 = Join-Path $env:SystemRoot 'System32'
 
@@ -35,7 +38,7 @@ function Find-Node {
 
 function Get-ServerProcess {
   Get-CimInstance Win32_Process -Filter "Name='node.exe'" |
-    Where-Object { $_.CommandLine -match [regex]::Escape($serverPath) }
+    Where-Object { $_.CommandLine -match [regex]::Escape($serverPath) -or $_.CommandLine -match ([regex]::Escape($oldServerPath) + '"') }
 }
 
 function Get-PortListener {
@@ -90,7 +93,7 @@ function Wait-Server {
     $ids = @(Get-ServerProcess | ForEach-Object { $_.ProcessId })
     if (Get-PortListener | Where-Object { $_.OwningProcess -in $ids }) { return }
   }
-  throw "Il server non si è avviato. Per vedere l'errore apri un terminale in $root ed esegui: node server.js"
+  throw "Il server non si è avviato. Per vedere l'errore apri un terminale in $root ed esegui: node programma\server.js"
 }
 
 # Le regole di blocco vincono su quelle di consenso: vanno segnalate, non modificate.
@@ -127,7 +130,7 @@ try {
   if (-not $NodePath) { $NodePath = Find-Node }
 
   # Nome mostrato in alto nell'app: lo sceglie chi installa.
-  if (-not $Elevated) { & $NodePath (Join-Path $root 'lib\set-name.js') }
+  if (-not $Elevated) { & $NodePath (Join-Path $root 'programma\lib\set-name.js') }
 
   if (-not (Test-Administrator)) {
     Write-Host 'Servono i permessi di amministratore: conferma nella finestra di Windows.'

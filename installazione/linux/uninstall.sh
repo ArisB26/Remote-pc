@@ -2,7 +2,8 @@
 # Rimuove il servizio Remote PC su Linux. Si può rieseguire.
 set -uo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Cartella principale del progetto: due livelli sopra installazione/<sistema>.
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SERVICE="remote-pc"
 
 systemctl --user disable --now "$SERVICE.service" 2>/dev/null || true

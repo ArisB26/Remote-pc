@@ -8,9 +8,9 @@ import { afterEach, beforeEach, test } from 'node:test';
 // Obbligatorio: senza, i test eseguirebbero davvero i comandi.
 process.env.PC_REMOTE_DRY_RUN = '1';
 
-const { createAuth } = await import('../lib/auth.js');
-const { generateLeaf, loadCertificate } = await import('../lib/cert.js');
-const { createServer, isAllowedAddress, isLocalHost } = await import('../server.js');
+const { createAuth } = await import('../programma/lib/auth.js');
+const { generateLeaf, loadCertificate } = await import('../programma/lib/cert.js');
+const { createServer, isAllowedAddress, isLocalHost } = await import('../programma/server.js');
 
 let dataDir;
 beforeEach(() => { dataDir = mkdtempSync(join(tmpdir(), 'remote-pc-sicurezza-')); });
@@ -62,7 +62,7 @@ test('certificato: le installazioni con il vecchio certificato autofirmato passa
 
 test('certificato: /certificato.crt dà solo la CA', async () => {
   const tls = loadCertificate(dataDir, []);
-  const { createSecureServer } = await import('../server.js');
+  const { createSecureServer } = await import('../programma/server.js');
   const server = createSecureServer(createAuth(dataDir), tls);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   try {

@@ -6,8 +6,11 @@ $ErrorActionPreference = 'Stop'
 
 $taskName = 'Remote PC'
 $ruleName = 'RemotePC'
-$root = Split-Path $PSScriptRoot -Parent
-$serverPath = Join-Path $root 'server.js'
+# Cartella principale del progetto: due livelli sopra installazione\windows.
+$root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+$serverPath = Join-Path $root 'programma\server.js'
+# Percorso delle versioni precedenti, con server.js nella cartella principale.
+$oldServerPath = Join-Path $root 'server.js'
 
 $exitCode = 0
 try {
@@ -27,7 +30,7 @@ try {
 
   # Fermare l'attività chiude conhost.exe ma può lasciare attivo node.exe.
   Get-CimInstance Win32_Process -Filter "Name='node.exe'" |
-    Where-Object { $_.CommandLine -match [regex]::Escape($serverPath) } |
+    Where-Object { $_.CommandLine -match [regex]::Escape($serverPath) -or $_.CommandLine -match ([regex]::Escape($oldServerPath) + '"') } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
   if (Get-NetFirewallRule -Name $ruleName -ErrorAction SilentlyContinue) {

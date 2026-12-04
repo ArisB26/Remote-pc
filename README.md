@@ -12,39 +12,80 @@ Ogni installazione funziona **solo sul computer dove viene installata**: il tele
 >
 > Le installazioni fatte prima di questa versione mantengono il loro PIN. Se è ancora **`0000`**, cambialo subito: chiunque sia sulla tua rete e conosca questo progetto può provarlo.
 
+## 🚀 Inizia qui
+
+1. [Scarica il progetto](#scaricare-il-progetto)
+2. Installa sul tuo sistema: **[Windows](#installazione-su-windows)** · **[macOS](#installazione-su-macos)** · **[Linux](#installazione-su-linux)**
+3. [Apri l'app sul telefono](#sul-telefono)
+
 ## Requisiti
 
 - [Node.js](https://nodejs.org) 22 o successivo (scarica la versione «LTS» dal sito)
 - Telefono e computer sulla stessa rete (Wi‑Fi o cavo sullo stesso router)
 - **Linux**: sessione X11 e `xdotool` (vedi sotto)
 
+## Come è fatto il progetto
+
+```
+Remote-pc/                  ← la cartella del progetto
+├── README.md               ← questa guida
+├── installazione/          ← gli script da lanciare, uno per sistema
+│   ├── windows/            ← install.ps1, uninstall.ps1
+│   ├── mac/                ← install.sh, uninstall.sh
+│   └── linux/              ← install.sh, uninstall.sh
+├── programma/              ← il programma vero e proprio (non serve aprirlo)
+├── test/                   ← prove automatiche, per chi sviluppa
+└── data/                   ← creata alla prima installazione: PIN, abbinamenti, certificati
+```
+
+In ogni comando di questa guida trovi **📍 Dove**: la cartella in cui deve trovarsi il terminale. Gli esempi usano la cartella del progetto scaricata nella cartella utente (`C:\Users\TuoNome\Remote-pc` su Windows, `~/Remote-pc` su Mac e Linux). Se l'hai messa altrove, cambia il percorso nel comando `cd`.
+
 ## Scaricare il progetto
 
-Pulsante **Code → Download ZIP** e poi estrai, oppure:
+Pulsante **Code → Download ZIP**, poi estrai e rinomina la cartella in `Remote-pc` (lo ZIP la chiama `Remote-pc-main`). Oppure, con git:
+
+📍 Dove: la tua cartella utente (è quella in cui si apre il terminale)
 
 ```bash
 git clone https://github.com/ArisB26/Remote-pc.git
 ```
 
-Ci sono tre cartelle di installazione, una per sistema: `windows`, `mac`, `linux`. Il resto del progetto è uguale per tutti.
+**Aggiornare a una nuova versione**: 📍 Dove: la cartella del progetto
+
+```bash
+cd ~/Remote-pc
+git pull
+```
+
+Poi rilancia lo script di installazione del tuo sistema. La cartella `data` (PIN e abbinamenti) resta com'è.
+
+> **Avevi una versione con le cartelle `windows`, `mac`, `linux` fuori da `installazione`?** Dopo l'aggiornamento lancia lo script dalla nuova cartella `installazione` come spiegato sotto: il vecchio avvio automatico viene sostituito da solo.
 
 ## Installazione su Windows
 
-Apri PowerShell nella cartella `windows` del progetto ed esegui:
+📍 Dove: `Remote-pc\installazione\windows`
+
+Apri **PowerShell** (Start → scrivi `powershell` → Invio) ed esegui:
 
 ```powershell
+cd $HOME\Remote-pc\installazione\windows
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
 Conferma la richiesta di amministratore. Lo script mostra l'indirizzo da aprire sul telefono e il PIN. Remote PC parte da solo a ogni accesso a Windows.
 
 > `-ExecutionPolicy Bypass` serve perché Windows di solito blocca gli script `.ps1`; vale solo per quel comando.
+>
+> Se la riga del terminale non comincia con `PS`, hai aperto il Prompt dei comandi e non PowerShell: i comandi non funzionano.
 
 ## Installazione su macOS
 
-Apri il Terminale nella cartella `mac` del progetto ed esegui:
+📍 Dove: `Remote-pc/installazione/mac`
+
+Apri il **Terminale** (Launchpad → Altro → Terminale) ed esegui:
 
 ```bash
+cd ~/Remote-pc/installazione/mac
 bash install.sh
 ```
 
@@ -54,7 +95,7 @@ Remote PC parte da solo a ogni accesso (LaunchAgent). Su Mac **Chiudi finestra**
 
 ## Installazione su Linux
 
-1. Installa `xdotool` (serve per tasti e tastiera):
+1. Installa `xdotool` (serve per tasti e tastiera). 📍 Dove: qualsiasi cartella
 
    ```bash
    sudo apt install xdotool      # Debian / Ubuntu / Mint
@@ -62,16 +103,17 @@ Remote PC parte da solo a ogni accesso (LaunchAgent). Su Mac **Chiudi finestra**
    sudo pacman -S xdotool        # Arch
    ```
 
-2. Apri un terminale nella cartella `linux` del progetto ed esegui:
+2. Lancia l'installazione. 📍 Dove: `Remote-pc/installazione/linux`
 
    ```bash
+   cd ~/Remote-pc/installazione/linux
    bash install.sh
    ```
 
 Remote PC parte da solo a ogni accesso (servizio utente systemd).
 
 - **Wayland**: `xdotool` non funziona su Wayland. Alla schermata di accesso scegli una sessione X11 (es. «Ubuntu su Xorg»). Blocca, Spegni e Volume funzionano comunque. Se il computer usa Wayland, l'app lo dice appena ti colleghi.
-- **Firewall**: se usi `ufw`, apri la porta alla rete di casa: `sudo ufw allow from 192.168.0.0/16 to any port 8790 proto tcp`.
+- **Firewall**: se usi `ufw`, apri la porta alla rete di casa (📍 Dove: qualsiasi cartella): `sudo ufw allow from 192.168.0.0/16 to any port 8790 proto tcp`.
 
 ## Cambiare il PIN
 
@@ -79,7 +121,7 @@ Remote PC parte da solo a ogni accesso (servizio utente systemd).
 
 **Dal computer**, se non hai un telefono abbinato:
 
-1. Apri il file `data/config.json` nella cartella principale del progetto con un editor di testo (Blocco note, TextEdit, gedit…).
+1. Apri il file `Remote-pc/data/config.json` con un editor di testo (Blocco note, TextEdit, gedit…).
 2. Cambia il valore di `"pin"`. Deve avere **da 1 a 8 cifre** e stare **tra virgolette**:
 
    ```json
@@ -93,11 +135,20 @@ Remote PC parte da solo a ogni accesso (servizio utente systemd).
 
 ## Riavviare Remote PC
 
-- **Windows**: nella cartella `windows`, `powershell -ExecutionPolicy Bypass -File .\install.ps1`
-- **macOS**: `launchctl kickstart -k gui/$(id -u)/com.remotepc.server`
-- **Linux**: `systemctl --user restart remote-pc`
+📍 Dove: qualsiasi cartella
 
-In alternativa, su tutti i sistemi puoi rilanciare lo script di installazione.
+- **Windows** (PowerShell):
+
+  ```powershell
+  Stop-ScheduledTask -TaskName 'Remote PC'
+  Get-NetTCPConnection -LocalPort 8790 -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
+  Start-ScheduledTask -TaskName 'Remote PC'
+  ```
+
+- **macOS** (Terminale): `launchctl kickstart -k gui/$(id -u)/com.remotepc.server`
+- **Linux** (terminale): `systemctl --user restart remote-pc`
+
+In alternativa, su tutti i sistemi puoi rilanciare lo script di installazione dalla sua cartella in `installazione`.
 
 ## Nome in alto nell'app
 
@@ -105,7 +156,7 @@ Durante l'installazione lo script chiede il **nome da mostrare in alto** nell'ap
 
 ## Codice di recupero e indirizzo
 
-Nel file `data/codice-recupero.txt`, visibile solo sul computer, trovi:
+Nel file `Remote-pc/data/codice-recupero.txt`, visibile solo sul computer, trovi:
 
 - un **codice di recupero** di 8 cifre da usare al posto del PIN se lo dimentichi. Vale una sola volta: dopo l'uso ne viene creato uno nuovo;
 - l'**indirizzo** da scrivere nel browser del telefono (es. `https://192.168.1.23:8790`), aggiornato automaticamente se l'IP del computer cambia (VPN e schede virtuali sono escluse);
@@ -141,7 +192,7 @@ Dopo 5 PIN sbagliati **quel telefono** (quell'indirizzo) viene bloccato per 15 m
 3. **VPN**: se è attiva (es. Proton VPN), abilita «Consenti connessioni LAN» o disattivala.
 4. **Windows**: Impostazioni → Rete e Internet → la tua rete → *Tipo di profilo di rete* → **Privata**.
 5. **Firewall**: su Mac consenti `node`; su Linux apri la porta 8790 (vedi sopra).
-6. **Remote PC acceso?** Sul computer apri `https://localhost:8790`. Se non si apre, rilancia lo script di installazione.
+6. **Remote PC acceso?** Sul computer apri `https://localhost:8790`. Se non si apre, rilancia lo script di installazione dalla cartella `installazione` del tuo sistema.
 7. **Indirizzo cambiato**: controlla `data/codice-recupero.txt`. Per evitarlo, riserva l'IP del computer nel router (prenotazione DHCP).
 
 ## Sicurezza
@@ -178,13 +229,32 @@ Le installazioni precedenti, con `tokenHashes`, vengono convertite da sole al pr
 
 ## Disinstallazione
 
-- Windows (cartella `windows`): `powershell -ExecutionPolicy Bypass -File .\uninstall.ps1`
-- macOS (cartella `mac`): `bash uninstall.sh`
-- Linux (cartella `linux`): `bash uninstall.sh`
+- **Windows** — 📍 Dove: `Remote-pc\installazione\windows` (PowerShell)
+
+  ```powershell
+  cd $HOME\Remote-pc\installazione\windows
+  powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
+  ```
+
+- **macOS** — 📍 Dove: `Remote-pc/installazione/mac`
+
+  ```bash
+  cd ~/Remote-pc/installazione/mac
+  bash uninstall.sh
+  ```
+
+- **Linux** — 📍 Dove: `Remote-pc/installazione/linux`
+
+  ```bash
+  cd ~/Remote-pc/installazione/linux
+  bash uninstall.sh
+  ```
 
 Poi puoi cancellare la cartella del progetto.
 
 ## Sviluppo
+
+📍 Dove: la cartella del progetto (`Remote-pc`)
 
 ```bash
 npm test

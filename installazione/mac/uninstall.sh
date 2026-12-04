@@ -2,7 +2,8 @@
 # Rimuove l'avvio automatico di Remote PC su macOS. Si può rieseguire.
 set -uo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Cartella principale del progetto: due livelli sopra installazione/<sistema>.
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 LABEL="com.remotepc.server"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 

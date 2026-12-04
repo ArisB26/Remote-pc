@@ -2,7 +2,8 @@
 # Installa Remote PC su Linux: servizio utente systemd avviato all'accesso. Si può rieseguire.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Cartella principale del progetto: due livelli sopra installazione/<sistema>.
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SERVICE="remote-pc"
 UNIT_DIR="$HOME/.config/systemd/user"
 PORT="${PC_REMOTE_PORT:-8790}"
@@ -28,7 +29,7 @@ if [ "${XDG_SESSION_TYPE:-}" = "wayland" ]; then
 fi
 
 # Nome mostrato in alto nell'app: lo sceglie chi installa.
-"$NODE" "$ROOT/lib/set-name.js"
+"$NODE" "$ROOT/programma/lib/set-name.js"
 
 mkdir -p "$UNIT_DIR" "$ROOT/data"
 
@@ -38,7 +39,7 @@ Description=Remote PC
 After=graphical-session.target
 
 [Service]
-ExecStart=$NODE $ROOT/server.js
+ExecStart=$NODE $ROOT/programma/server.js
 WorkingDirectory=$ROOT
 Restart=on-failure
 RestartSec=3

@@ -7,7 +7,7 @@ import { createInterface } from 'node:readline/promises';
 import { loadConfig, MAX_NAME, randomPin, writePrivateFile } from './auth.js';
 import { localSubnets } from './network.js';
 
-const dataDir = process.env.PC_REMOTE_DATA || join(import.meta.dirname, '..', 'data');
+const dataDir = process.env.PC_REMOTE_DATA || join(import.meta.dirname, '..', '..', 'data');
 const file = join(dataDir, 'config.json');
 mkdirSync(dataDir, { recursive: true });
 // Prima installazione: PIN casuale di 6 cifre, mostrato alla fine dello script.

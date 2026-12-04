@@ -7,9 +7,9 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 process.env.PC_REMOTE_DRY_RUN = '1';
-const { createAuth } = await import('../lib/auth.js');
-const { loadCertificate } = await import('../lib/cert.js');
-const { createSecureServer } = await import('../server.js');
+const { createAuth } = await import('../programma/lib/auth.js');
+const { loadCertificate } = await import('../programma/lib/cert.js');
+const { createSecureServer } = await import('../programma/server.js');
 
 function get(lib, options) {
   return new Promise((resolve, reject) => {
