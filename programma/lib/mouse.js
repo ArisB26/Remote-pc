@@ -19,10 +19,11 @@ public static class RemoteMouse {
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, int d, UIntPtr e);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr v);
 }
 "@
-# Coordinate in pixel reali, le stesse usate per catturare lo schermo (anche con lo zoom di Windows).
-[void][RemoteMouse]::SetProcessDPIAware()
+# Coordinate in pixel reali, le stesse usate per catturare lo schermo (anche con zoom diversi per monitor).
+try { if (-not [RemoteMouse]::SetProcessDpiAwarenessContext([IntPtr]::new(-4))) { [void][RemoteMouse]::SetProcessDPIAware() } } catch { [void][RemoteMouse]::SetProcessDPIAware() }
 while (($line = [Console]::In.ReadLine()) -ne $null) {
   $p = $line.Split(' ')
   switch ($p[0]) {

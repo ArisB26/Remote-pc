@@ -7,8 +7,8 @@ import { PLATFORM } from './commands.js';
 // Schermo: elenco dei monitor e immagine JPEG di uno di essi, rimpicciolita per il telefono.
 // Dal telefono arriva solo il numero del monitor (un intero), mai testo.
 
-const MAX_WIDTH = 1280;
-const QUALITY = 60;
+const MAX_WIDTH = 1920;
+const QUALITY = 75;
 export const MAX_SCREENS = 16;
 
 // Piccola immagine JPEG viola, usata nei test (PC_REMOTE_DRY_RUN).

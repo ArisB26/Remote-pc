@@ -15,11 +15,25 @@ using System.Windows.Forms;
 
 static class Schermo
 {
-    const int MaxWidth = 1280;
-    const long Quality = 60;
+    const int MaxWidth = 1920;
+    const long Quality = 75;
 
     [DllImport("user32.dll")]
     static extern bool SetProcessDPIAware();
+    [DllImport("user32.dll")]
+    static extern bool SetProcessDpiAwarenessContext(IntPtr value);
+    [DllImport("shcore.dll")]
+    static extern int SetProcessDpiAwareness(int value);
+
+    // Ogni monitor con la sua risoluzione vera, anche quando hanno zoom diversi (es. portatile al 150%
+    // e monitor esterno al 100%). Con la modalità più vecchia Windows rimpicciolisce e sfoca i monitor
+    // con uno zoom diverso da quello principale.
+    static void UseRealPixels()
+    {
+        try { if (SetProcessDpiAwarenessContext(new IntPtr(-4))) return; } catch (Exception) { }
+        try { if (SetProcessDpiAwareness(2) == 0) return; } catch (Exception) { }
+        try { SetProcessDPIAware(); } catch (Exception) { }
+    }
 
     static ImageCodecInfo JpegCodec()
     {
@@ -74,7 +88,7 @@ static class Schermo
     static void Main()
     {
         // Pixel reali, gli stessi usati dal mouse, anche con lo zoom di Windows al 125% o 150%.
-        SetProcessDPIAware();
+        UseRealPixels();
         ImageCodecInfo codec = JpegCodec();
         EncoderParameters parameters = new EncoderParameters(1);
         parameters.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, Quality);
