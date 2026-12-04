@@ -1,27 +1,41 @@
+/* Remote PC: una sola griglia per tutti i pulsanti, così colonne, larghezze e altezze coincidono. */
+
 :root {
-  --bg: #f4f5f7;
-  --fg: #1a1c20;
+  --bg: #eef0f4;
+  --fg: #14161b;
   --card: #ffffff;
-  --border: #d5d8de;
-  --accent: #2563eb;
+  --card-2: #f7f8fa;
+  --border: #dde1e7;
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 1px 2px rgba(16, 24, 40, 0.06), 0 2px 6px rgba(16, 24, 40, 0.05);
+  --accent: #2f6bff;
+  --accent-2: #4f83ff;
   --accent-fg: #ffffff;
-  --danger: #c62828;
+  --danger: #e5484d;
+  --danger-2: #f06368;
   --danger-fg: #ffffff;
-  --muted: #5b616b;
+  --ok: #30a46c;
+  --muted: #6a717d;
+
+  --gap: 10px;
+  --tile: 64px;
+  --radius: 14px;
   color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #14161a;
-    --fg: #eceef1;
-    --card: #1e2127;
-    --border: #353a43;
-    --accent: #5b8def;
-    --accent-fg: #0b1220;
-    --danger: #ef5350;
-    --danger-fg: #1a0707;
-    --muted: #a0a6b0;
+    --bg: #0e1014;
+    --fg: #eceef2;
+    --card: #1b1e24;
+    --card-2: #22262e;
+    --border: #2c3139;
+    --shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 2px 8px rgba(0, 0, 0, 0.35);
+    --accent: #3d74ff;
+    --accent-2: #5a8bff;
+    --accent-fg: #ffffff;
+    --danger: #e5484d;
+    --danger-2: #ee5d62;
+    --muted: #8b93a1;
   }
 }
 
@@ -32,179 +46,256 @@ html, body { margin: 0; min-height: 100%; }
 body {
   background: var(--bg);
   color: var(--fg);
-  font: 18px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 17px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
 }
 
 main {
-  max-width: 480px;
+  max-width: 460px;
   margin: 0 auto;
   min-height: 100dvh;
-  padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+  padding: calc(12px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
 }
 
-h1 { font-size: 1.3rem; margin: 8px 0 16px; }
-h2 { font-size: 1.2rem; margin: 0 0 8px; }
-
 [hidden] { display: none !important; }
 
-.hint { color: var(--muted); margin: 0 0 16px; }
-
-label { display: block; font-weight: 600; margin-bottom: 6px; }
-
-input {
-  width: 100%;
-  min-height: 56px;
-  padding: 8px 14px;
+/* ---------- Intestazione ---------- */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+}
+h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+h1::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 22%, transparent);
+  vertical-align: middle;
+}
+.logout {
+  min-height: 40px;
+  padding: 0 16px;
   font: inherit;
-  font-size: 1.6rem;
-  letter-spacing: 0.3em;
-  text-align: center;
+  font-size: 0.95rem;
+  font-weight: 600;
   color: var(--fg);
   background: var(--card);
-  border: 2px solid var(--border);
-  border-radius: 14px;
-  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
 }
 
-input:focus-visible, .btn:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
+/* ---------- Griglia comune ---------- */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: var(--tile);
+  gap: var(--gap);
+}
+.grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.group + .group { margin-top: 18px; }
+.group-title {
+  margin: 0 0 8px 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
+/* ---------- Pulsanti ---------- */
 .btn {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
   width: 100%;
-  min-height: 72px;
-  padding: 12px 16px;
-  font: inherit;
-  font-size: 1.2rem;
-  font-weight: 600;
-  color: var(--fg);
-  background: var(--card);
-  border: 2px solid var(--border);
-  border-radius: 16px;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.btn small { font-weight: 400; font-size: 0.8rem; color: var(--muted); }
-.btn:active { transform: scale(0.98); }
-.btn:disabled { opacity: 0.5; cursor: default; }
-
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
-.btn.danger { background: var(--danger); border-color: var(--danger); color: var(--danger-fg); }
-
-/* Pulsanti sempre ancorati in basso: raggiungibili col pollice e fermi quando il messaggio appare o sparisce */
-#main-view { margin-top: auto; padding-top: 16px; }
-.buttons { display: flex; flex-direction: column; gap: 14px; }
-
-/* Avviso sospeso sopra i pulsanti: non sposta nulla e non intercetta i tocchi,
-   così non si rischia di premere il pulsante sbagliato. */
-#message {
-  position: fixed;
-  top: calc(env(safe-area-inset-top) + 12px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(560px, calc(100% - 32px));
-  z-index: 50;
+  height: 100%;
+  min-width: 0;
+  min-height: var(--tile);
   margin: 0;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--card);
-  border: 2px solid var(--border);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
-  font-weight: 600;
-  text-align: center;
-  pointer-events: none;
-}
-#message.ok { border-color: #2e9d57; }
-#message.error { border-color: var(--danger); }
-
-/* Schermi bassi: messaggio e pulsanti devono stare insieme senza scorrere, altrimenti i pulsanti si spostano */
-@media (max-height: 500px) {
-  h1 { margin: 0 0 8px; }
-}
-@media (max-height: 500px) and (orientation: landscape) {
-  main { max-width: 640px; }
-  .buttons { flex-direction: row; }
-}
-
-.overlay {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 16px calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) 16px;
-  background: rgba(0, 0, 0, 0.55);
-}
-
-.dialog {
-  width: 100%;
-  max-width: 480px;
-  padding: 20px;
-  background: var(--card);
-  border-radius: 20px;
-}
-
-.dialog p { margin: 0 0 16px; color: var(--muted); }
-.dialog-buttons { display: flex; gap: 12px; }
-.dialog-buttons .btn { min-height: 64px; }
-
-/* Intestazione con pulsante Esci in alto a destra */
-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.logout {
-  min-height: 44px;
-  padding: 6px 16px;
+  padding: 6px 8px;
   font: inherit;
   font-size: 1rem;
   font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
   color: var(--fg);
-  background: var(--card);
-  border: 2px solid var(--border);
-  border-radius: 12px;
+  background: linear-gradient(180deg, var(--card), var(--card-2));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.08s ease, filter 0.15s ease, background 0.15s ease;
+}
+.btn small {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.btn.key { font-size: 1.5rem; font-weight: 500; }
+.btn .ico { font-size: 1.15rem; line-height: 1; opacity: 0.95; }
+.btn:active { transform: scale(0.96); filter: brightness(0.94); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+
+.btn.primary {
+  color: var(--accent-fg);
+  background: linear-gradient(180deg, var(--accent-2), var(--accent));
+  border-color: transparent;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.btn.danger {
+  color: var(--danger-fg);
+  background: linear-gradient(180deg, var(--danger-2), var(--danger));
+  border-color: transparent;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--danger) 30%, transparent);
+}
+.btn.primary small, .btn.danger small { color: inherit; opacity: 0.8; }
+
+.btn:focus-visible, input:focus-visible, .logout:focus-visible, .link-btn:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btn.back { height: var(--tile); flex: none; flex-direction: row; font-size: 0.98rem; }
+
+.link-btn {
+  align-self: center;
+  margin-top: 18px;
+  min-height: 44px;
+  padding: 0 18px;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-radius: 999px;
   cursor: pointer;
 }
 
-/* Griglia dei tasti */
-.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
-.keys .btn { min-height: 60px; font-size: 1.3rem; }
-.keys .btn.wide { grid-column: 1 / -1; }
+/* Comandi in basso: raggiungibili col pollice. */
+#main-view { margin-top: auto; padding-top: 16px; display: flex; flex-direction: column; }
 
-/* Tastiera a schermo intero */
-#kbd-open { margin-bottom: 14px; min-height: 60px; }
-#kbd-view { flex: 1; display: flex; flex-direction: column; gap: 12px; }
-#kbd-close { min-height: 56px; }
+/* ---------- Abbinamento e Cambia PIN ---------- */
+#pair-view { margin: auto 0; padding: 24px 0; }
+.hint { color: var(--muted); margin: 0 0 18px; font-size: 0.95rem; }
+label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--muted); margin: 0 0 6px 4px; }
+input {
+  width: 100%;
+  height: 60px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 1.6rem;
+  letter-spacing: 0.35em;
+  text-align: center;
+  color: var(--fg);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  margin-bottom: 16px;
+}
+#pair-form .btn, #pin-form .btn { height: var(--tile); }
+
+/* ---------- Avviso sospeso: non sposta nulla e non intercetta i tocchi ---------- */
+#message {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(440px, calc(100% - 32px));
+  z-index: 50;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--border);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+  animation: drop 0.18s ease-out;
+}
+#message.ok { border-left-color: var(--ok); }
+#message.error { border-left-color: var(--danger); }
+@keyframes drop { from { opacity: 0; transform: translate(-50%, -8px); } }
+
+/* ---------- Conferma spegnimento ---------- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  background: rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.dialog {
+  width: 100%;
+  max-width: 460px;
+  padding: 22px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+}
+.dialog h2 { margin: 0 0 8px; font-size: 1.15rem; }
+.dialog p { margin: 0 0 18px; color: var(--muted); font-size: 0.95rem; }
+.dialog-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+.dialog-buttons .btn { height: var(--tile); }
+
+/* ---------- Schermate Tastiera, Mouse, Numeri, Cambia PIN ---------- */
+.mode-view, #kbd-view { flex: 1; display: flex; flex-direction: column; gap: var(--gap); padding-top: 12px; }
 #kbd-input {
   flex: 1;
   min-height: 200px;
   width: 100%;
-  padding: 14px;
+  padding: 16px;
   font: inherit;
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   color: var(--fg);
   background: var(--card);
-  border: 2px solid var(--border);
-  border-radius: 16px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
   resize: none;
 }
-
-/* Pulsanti delle modalità */
-.modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
-.modes .btn { min-height: 60px; margin: 0; }
-#kbd-open { margin-bottom: 0; }
-
-/* Schermate Mouse e Numeri */
-.mode-view { flex: 1; display: flex; flex-direction: column; gap: 12px; }
-.mode-view > .btn { min-height: 56px; }
-.clicks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.clicks .btn { min-height: 64px; }
 #touchpad {
   flex: 1;
   min-height: 260px;
@@ -213,19 +304,37 @@ header { display: flex; align-items: center; justify-content: space-between; gap
   align-items: center;
   justify-content: center;
   gap: 6px;
+  padding: 16px;
   text-align: center;
+  font-weight: 600;
   color: var(--muted);
-  background: var(--card);
-  border: 2px dashed var(--border);
-  border-radius: 18px;
+  background:
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--muted) 30%, transparent) 1px, transparent 0) 0 0 / 22px 22px,
+    var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
-#touchpad small { font-size: 0.8rem; }
-.numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.numpad .btn { min-height: 68px; font-size: 1.6rem; }
-.numpad .wide2 { grid-column: span 2; }
+#touchpad small { font-size: 0.8rem; font-weight: 500; }
+.numpad { grid-auto-rows: 68px; }
+.numpad .btn { font-size: 1.5rem; font-weight: 500; }
+.numpad .wide2 { grid-column: span 2; font-size: 1.05rem; font-weight: 600; }
 
-#pin-open { width: 100%; margin-top: 12px; }
-#pin-form .btn { width: 100%; }
+/* Schermi bassi o in orizzontale: tasti un po' più bassi, così tutto sta senza scorrere. */
+@media (max-height: 740px) {
+  :root { --tile: 54px; --gap: 8px; }
+  .group + .group { margin-top: 10px; }
+  .group-title { margin-bottom: 6px; }
+  .link-btn { margin-top: 8px; }
+}
+@media (max-height: 660px) {
+  :root { --tile: 48px; }
+  .btn small { font-size: 0.65rem; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  main { max-width: 680px; }
+  :root { --tile: 48px; }
+}

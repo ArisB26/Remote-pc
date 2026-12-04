@@ -34,40 +34,63 @@
     <p id="message" role="status" aria-live="polite" hidden></p>
 
     <section id="main-view" hidden>
-      <div class="modes">
-        <button class="btn primary" id="kbd-open" type="button">Tastiera</button>
-        <button class="btn primary" id="mouse-open" type="button">Mouse</button>
-        <button class="btn primary" id="num-open" type="button">Numeri</button>
+      <div class="group">
+        <div class="grid">
+          <button class="btn primary" id="kbd-open" type="button"><span class="ico">⌨</span>Tastiera</button>
+          <button class="btn primary" id="mouse-open" type="button"><span class="ico">🖱</span>Mouse</button>
+          <button class="btn primary" id="num-open" type="button"><span class="ico">#</span>Numeri</button>
+        </div>
       </div>
-      <div class="keys">
-        <button class="btn" data-command="esc">Esc</button>
-        <button class="btn" data-command="up" aria-label="Freccia su">↑</button>
-        <button class="btn" data-command="enter">Invio</button>
-        <button class="btn" data-command="left" aria-label="Freccia sinistra">←</button>
-        <button class="btn" data-command="down" aria-label="Freccia giù">↓</button>
-        <button class="btn" data-command="right" aria-label="Freccia destra">→</button>
-        <button class="btn" data-command="vol-down">Vol −</button>
-        <button class="btn" data-command="mute">Muto</button>
-        <button class="btn" data-command="vol-up">Vol +</button>
-        <button class="btn" data-command="cut">Taglia<small>Ctrl+X</small></button>
-        <button class="btn" data-command="copy">Copia<small>Ctrl+C</small></button>
-        <button class="btn" data-command="paste">Incolla<small>Ctrl+V</small></button>
-        <button class="btn" data-command="undo">↶ Annulla<small>Ctrl+Z</small></button>
-        <button class="btn" data-command="redo">↷ Ripeti<small>Ctrl+Y</small></button>
-        <button class="btn" data-command="space">Spazio<small>Play / pausa video</small></button>
-        <button class="btn" data-command="select-all">Seleziona tutto<small>Ctrl+A</small></button>
-        <button class="btn" data-command="delete">Canc<small>Delete</small></button>
-        <button class="btn" data-command="os-key" id="os-key">⊞ Start<small>Tasto Windows</small></button>
+
+      <div class="group">
+        <h2 class="group-title">Navigazione</h2>
+        <div class="grid">
+          <button class="btn" data-command="esc">Esc</button>
+          <button class="btn key" data-command="up" aria-label="Freccia su">↑</button>
+          <button class="btn" data-command="enter">Invio ⏎</button>
+          <button class="btn key" data-command="left" aria-label="Freccia sinistra">←</button>
+          <button class="btn key" data-command="down" aria-label="Freccia giù">↓</button>
+          <button class="btn key" data-command="right" aria-label="Freccia destra">→</button>
+          <button class="btn" data-command="space">Spazio<small>Play / pausa</small></button>
+          <button class="btn" data-command="delete">Canc<small>Delete</small></button>
+          <button class="btn" data-command="os-key" id="os-key">⊞ Start<small>Tasto Windows</small></button>
+        </div>
       </div>
-      <div class="buttons">
-        <button class="btn" data-command="alt-f4">Chiudi finestra<small>Alt+F4</small></button>
-        <button class="btn" data-command="lock">Blocca PC</button>
-        <button class="btn danger" data-command="shutdown">Spegni PC</button>
+
+      <div class="group">
+        <h2 class="group-title">Modifica</h2>
+        <div class="grid">
+          <button class="btn" data-command="cut">Taglia<small>Ctrl+X</small></button>
+          <button class="btn" data-command="copy">Copia<small>Ctrl+C</small></button>
+          <button class="btn" data-command="paste">Incolla<small>Ctrl+V</small></button>
+          <button class="btn" data-command="undo">↶ Annulla<small>Ctrl+Z</small></button>
+          <button class="btn" data-command="redo">↷ Ripeti<small>Ctrl+Y</small></button>
+          <button class="btn" data-command="select-all">Tutto<small>Ctrl+A</small></button>
+        </div>
       </div>
-      <button class="btn" id="pin-open" type="button">Cambia PIN</button>
+
+      <div class="group">
+        <h2 class="group-title">Volume</h2>
+        <div class="grid">
+          <button class="btn" data-command="vol-down">Vol −</button>
+          <button class="btn" data-command="mute">Muto</button>
+          <button class="btn" data-command="vol-up">Vol +</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <h2 class="group-title">Sistema</h2>
+        <div class="grid">
+          <button class="btn" data-command="alt-f4">Chiudi<small>Alt+F4</small></button>
+          <button class="btn" data-command="lock">Blocca<small>PC</small></button>
+          <button class="btn danger" data-command="shutdown">Spegni<small>PC</small></button>
+        </div>
+      </div>
+
+      <button class="link-btn" id="pin-open" type="button">Cambia PIN</button>
     </section>
     <section id="pin-view" class="mode-view" hidden>
-      <button class="btn" data-back type="button">← Torna ai comandi</button>
+      <button class="btn back" data-back type="button">← Torna ai comandi</button>
       <form id="pin-form" autocomplete="off">
         <label for="pin-current">PIN attuale</label>
         <input id="pin-current" type="password" inputmode="numeric" pattern="[0-9]{1,8}" maxlength="8" required>
@@ -80,8 +103,8 @@
       <p class="hint">Dopo il cambio tutti i telefoni abbinati dovranno inserire il nuovo PIN.</p>
     </section>
     <section id="mouse-view" class="mode-view" hidden>
-      <button class="btn" data-back type="button">← Torna ai comandi</button>
-      <div class="clicks">
+      <button class="btn back" data-back type="button">← Torna ai comandi</button>
+      <div class="grid two clicks">
         <button class="btn" id="click-left" type="button">Click sinistro</button>
         <button class="btn" id="click-right" type="button">Click destro</button>
       </div>
@@ -89,8 +112,8 @@
     </section>
 
     <section id="num-view" class="mode-view" hidden>
-      <button class="btn" data-back type="button">← Torna ai comandi</button>
-      <div class="numpad">
+      <button class="btn back" data-back type="button">← Torna ai comandi</button>
+      <div class="grid numpad">
         <button class="btn" data-num="1">1</button><button class="btn" data-num="2">2</button><button class="btn" data-num="3">3</button>
         <button class="btn" data-num="4">4</button><button class="btn" data-num="5">5</button><button class="btn" data-num="6">6</button>
         <button class="btn" data-num="7">7</button><button class="btn" data-num="8">8</button><button class="btn" data-num="9">9</button>
@@ -101,7 +124,7 @@
     </section>
 
     <section id="kbd-view" hidden>
-      <button class="btn" id="kbd-close" type="button">← Esci dalla tastiera</button>
+      <button class="btn back" id="kbd-close" type="button">← Esci dalla tastiera</button>
       <textarea id="kbd-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
         placeholder="Scrivi qui: ogni lettera arriva subito sul PC"></textarea>
     </section>
